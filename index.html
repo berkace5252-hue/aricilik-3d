@@ -1,0 +1,3766 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Arıcılık Simülatörü - Tokat / Çamlıbel Yaylası</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141a21;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+    }
+    #c {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      z-index: 1;
+    }
+
+    /* ÜST DURUM BARI */
+    #statusBar {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 45;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 94vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    /* HIZLI KART / ANA MENÜ & GARAJ KATMANI */
+    #menuOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 15, 23, 0.72);
+      padding: 12px;
+      backdrop-filter: blur(4px);
+    }
+    .menuCard {
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: rgba(20, 27, 37, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .menuTop {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .menuTitleWrap h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #f8fafc;
+    }
+    .menuTitleWrap p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .walletPill {
+      background: rgba(245, 185, 66, 0.16);
+      border: 1px solid rgba(245, 185, 66, 0.55);
+      color: #fde68a;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .tabBar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tabBtn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tabBtn.active {
+      background: #f5b942;
+      color: #111827;
+      border-color: #f5b942;
+    }
+    .gridCards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 10px;
+    }
+    .infoBoxCard {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .infoBoxCard h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: #38bdf8;
+    }
+    .infoBoxCard p {
+      margin: 0;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+    .specTag {
+      display: inline-block;
+      font-size: 11px;
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 8px;
+      padding: 3px 7px;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    /* OYUN İÇİ HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      display: block;
+    }
+    .topLeft {
+      position: absolute;
+      top: 38px;
+      left: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      max-width: 265px;
+    }
+    .badgeBar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill.money {
+      background: rgba(120, 53, 15, 0.92);
+      border-color: #fbbf24;
+      color: #fef3c7;
+    }
+    .pill.mpActive {
+      background: rgba(14, 116, 144, 0.92);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    #infoPanel {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.38;
+      backdrop-filter: blur(6px);
+    }
+    .miniBar {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .miniFill {
+      height: 100%;
+      width: 100%;
+      transition: width 0.2s ease;
+    }
+    .questSummaryLine {
+      margin-top: 5px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .topRight {
+      position: absolute;
+      top: 38px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: 240px;
+    }
+    .smBtn {
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .smBtn.menuBtn {
+      background: rgba(217, 119, 6, 0.94);
+      border-color: #fcd34d;
+    }
+    .smBtn.questBtn {
+      background: rgba(126, 34, 206, 0.94);
+      border-color: #d8b4fe;
+    }
+    .smBtn.mpBtn {
+      background: rgba(2, 132, 199, 0.92);
+      border-color: #7dd3fc;
+    }
+    .smBtn.mapBtn {
+      background: rgba(21, 128, 61, 0.92);
+      border-color: #86efac;
+    }
+
+    .zoomCol {
+      position: absolute;
+      right: 12px;
+      top: 170px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .zoomBtn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* YAYA KONTROLLERİ */
+    #footControls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #joyZone {
+      position: absolute;
+      left: 18px;
+      bottom: 24px;
+      width: 114px;
+      height: 114px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joyKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      margin: -23px 0 0 -23px;
+      border-radius: 50%;
+      background: #f5b942;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .actionCol {
+      position: absolute;
+      right: 14px;
+      bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      width: 172px;
+      max-height: 68vh;
+      overflow-y: auto;
+    }
+    .actBtn {
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .actBtn:active {
+      transform: scale(0.97);
+    }
+    .actBtn.warn {
+      background: #f5b942;
+      color: #1a1a1a;
+      border-color: #f5b942;
+    }
+    .actBtn.honey {
+      background: #eab308;
+      color: #111827;
+      border-color: #fef08a;
+    }
+    .actBtn.smoke {
+      background: #9a3412;
+      color: #ffffff;
+      border-color: #c2410c;
+    }
+    .actBtn.smoke.active {
+      background: #ea580c;
+      border-color: #fed7aa;
+    }
+    .actBtn.inspectExit {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #fca5a5;
+    }
+
+    /* ARAÇ KONTROLLERİ (SOL/SAĞ DÜĞMELERİ + VİTES + PEDALLAR) */
+    #driveControls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+    }
+    .steerBtnRow {
+      position: absolute;
+      left: 14px;
+      bottom: 22px;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .turnBtn {
+      width: 68px;
+      height: 82px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .turnBtn.pressed, .turnBtn:active {
+      background: #f5b942;
+      color: #111827;
+      border-color: #fef08a;
+    }
+
+    #gearBox {
+      position: absolute;
+      left: 162px;
+      bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+    .gearRow {
+      display: flex;
+      gap: 4px;
+    }
+    .gBtn {
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: none;
+      font-weight: 800;
+      font-size: 12px;
+      background: #334155;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .gBtn.active {
+      background: #f5b942;
+      color: #111827;
+    }
+    #speedRead {
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+      color: #38bdf8;
+    }
+
+    #pedals {
+      position: absolute;
+      right: 16px;
+      bottom: 20px;
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .pedal {
+      width: 64px;
+      height: 98px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+      touch-action: none;
+      cursor: pointer;
+    }
+    #brakePedal {
+      background: rgba(220, 38, 38, 0.88);
+    }
+    #gasPedal {
+      background: rgba(34, 197, 94, 0.88);
+    }
+
+    /* MODALLAR (ODA/KAYIT, HARİTA, GÖREVLER) */
+    .subModal {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 15, 23, 0.86);
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modalCard {
+      width: 100%;
+      max-width: 430px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #161d26;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .modalCard h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      color: #38bdf8;
+    }
+    .modalDesc {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+    .roomStatusBox {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      color: #e2e8f0;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    input.inp {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #0d1218;
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn:active {
+      transform: scale(0.98);
+    }
+    .btnBlue {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .btnPrimary {
+      background: #f5b942;
+      color: #111827;
+    }
+    .btnGreen {
+      background: #22c55e;
+      color: #081b10;
+    }
+    .btnDark {
+      background: #334155;
+      color: #ffffff;
+    }
+    .btnRed {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .noteBox {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 11px;
+      color: #fde68a;
+      line-height: 1.4;
+    }
+    .questItem {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 11px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .questTop {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .questReward {
+      color: #fde047;
+      font-size: 11px;
+    }
+    .questBarWrap {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 6px 0 7px;
+    }
+    .questBarFill {
+      height: 100%;
+      background: #22c55e;
+      transition: width 0.2s ease;
+    }
+
+    #mapCanvas {
+      width: 100%;
+      height: 255px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #223024;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    #toast {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 70;
+      display: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="statusBar">Tokat / Çamlıbel Yaylası 520x520 • Harita, Görevler, Garaj & 3D Sahne Hazır</div>
+
+  <!-- ANA MENÜ / GARAJ / KOVAN MAĞAZASI / BARAKA -->
+  <div id="menuOverlay">
+    <div class="menuCard">
+      <div class="menuTop">
+        <div class="menuTitleWrap">
+          <h2>🐝 3D Arıcılık Simülatörü • Tokat / Çamlıbel Yaylası</h2>
+          <p>520x520 Yayla Haritası • Kuzey & Güney Bağlantıları • 5 Garaj Aracı • Cıda & Kovan Bakımı</p>
+        </div>
+        <div class="walletPill" id="menuMoneyPill">Bütçe: ₺150.000</div>
+      </div>
+
+      <div class="tabBar">
+        <button class="tabBtn active" id="tabMainBtn">🏠 Ana Menü</button>
+        <button class="tabBtn" id="tabGarageBtn">🚚 Garaj & Araçlar (5)</button>
+        <button class="tabBtn" id="tabHiveShopBtn">🍯 Kovan Mağazası</button>
+        <button class="tabBtn" id="tabHutBtn">🏡 Baraka & Tesis</button>
+        <button class="tabBtn" id="tabQuestsBtn">🎯 Görevler</button>
+      </div>
+
+      <div id="menuContent"></div>
+    </div>
+  </div>
+
+  <!-- OYUN İÇİ HUD -->
+  <div id="hud">
+    <div class="topLeft">
+      <div class="badgeBar">
+        <span class="pill" id="modeBadge">ARICI</span>
+        <span class="pill money" id="hudMoneyPill">₺150.000</span>
+        <span class="pill" id="roomBadge">Tek Kişi</span>
+        <button class="smBtn" id="toggleInfoBtn" style="padding:4px 8px;font-size:11px;">Bilgi</button>
+      </div>
+      <div id="infoPanel">
+        <div>Şurup: <b id="syrupText">BOŞ</b> | Kasa: <b id="cargoText">0/60</b></div>
+        <div>Beslenen: <b id="fedText">0/36</b> | Cıda: <b id="smokerText">Kapalı</b></div>
+        <div>Açık Havalık: <b id="ventCountText">0/36</b> | Seçili: <b id="selectedHiveText">Yok</b></div>
+        <div style="margin-top:4px;">Açlık: <span id="hungerVal">100%</span>
+          <div class="miniBar"><div class="miniFill" id="hungerBar" style="background:#f59e0b;"></div></div>
+        </div>
+        <div style="margin-top:3px;">Enerji: <span id="energyVal">100%</span>
+          <div class="miniBar"><div class="miniFill" id="energyBar" style="background:#22c55e;"></div></div>
+        </div>
+        <div class="questSummaryLine" id="hudQuestLine">🎯 Görev: Yükleniyor...</div>
+      </div>
+    </div>
+
+    <div class="topRight">
+      <button class="smBtn menuBtn" id="openMenuHudBtn">🏠 Menü / Garaj</button>
+      <button class="smBtn questBtn" id="questsBtn">🎯 Görevler</button>
+      <button class="smBtn mapBtn" id="mapBtn">🗺️ Harita</button>
+      <button class="smBtn mpBtn" id="mpBtn">👥 Oda / Kayıt</button>
+      <button class="smBtn" id="weatherBtn">☀️ Güneşli</button>
+      <button class="smBtn" id="camBtn">İç Kamera</button>
+      <button class="smBtn" id="saveBtn">💾 Kaydet</button>
+    </div>
+
+    <div class="zoomCol">
+      <button class="zoomBtn" id="zoomInBtn">+</button>
+      <button class="zoomBtn" id="zoomOutBtn">-</button>
+    </div>
+
+    <!-- YAYA KONTROLLERİ -->
+    <div id="footControls">
+      <div id="joyZone"><div id="joyKnob"></div></div>
+      <div class="actionCol">
+        <button class="actBtn inspectExit" id="btnExitInspect" style="display:none;">📷 Yakın Bakıştan Çık</button>
+        <button class="actBtn" id="btnEat" style="display:none;">🍲 Yemek Ye</button>
+        <button class="actBtn" id="btnSleep" style="display:none;">🛏️ Yat / Dinlen</button>
+        <button class="actBtn" id="btnVentSingle">🌬️ Bu Kovanın Havalığını Aç/Kapa</button>
+        <button class="actBtn" id="btnInspectCam">🔍 Kovana Yakın Bak / Kamera</button>
+        <button class="actBtn honey" id="btnHarvest">🍯 Bal Sağ (+₺)</button>
+        <button class="actBtn" id="btnLoad">📦 Kovan Yükle / İndir</button>
+        <button class="actBtn smoke" id="btnSmoke">🔥 Cıda Yak / Söndür</button>
+        <button class="actBtn warn" id="btnSyrup">🍯 Şurup Al / Besle</button>
+        <button class="actBtn" id="btnVehicle">🚚 Araca Bin</button>
+      </div>
+    </div>
+
+    <!-- ARAÇ KONTROLLERİ (◄ SOL / SAĞ ► DÜĞMELERİ + VİTES + PEDALLAR) -->
+    <div id="driveControls">
+      <div class="steerBtnRow">
+        <button class="turnBtn" id="btnTurnLeft"><span>◄</span><span>SOL</span></button>
+        <button class="turnBtn" id="btnTurnRight"><span>SAĞ</span><span>►</span></button>
+      </div>
+      <div id="gearBox">
+        <div id="speedRead">0 km/s</div>
+        <div class="gearRow">
+          <button class="gBtn active" data-g="P">P</button>
+          <button class="gBtn" data-g="R">R</button>
+          <button class="gBtn" data-g="N">N</button>
+          <button class="gBtn" data-g="D">D</button>
+        </div>
+        <button class="gBtn" id="btnExitCar" style="background:#ef4444;margin-top:2px;">İn</button>
+      </div>
+      <div id="pedals">
+        <div class="pedal" id="brakePedal">FREN</div>
+        <div class="pedal" id="gasPedal">GAZ</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GÖREVLER MODALI -->
+  <div id="questsModal" class="subModal">
+    <div class="modalCard">
+      <h3>🎯 Yayla Görevleri</h3>
+      <p class="modalDesc">Görevleri tamamla, ödül bütçeni artır ve arılığını büyüt.</p>
+      <div id="questsModalList"></div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="btn btnPrimary" id="btnCloseQuests">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HARİTA MODALI -->
+  <div id="mapModal" class="subModal">
+    <div class="modalCard">
+      <h3>🗺️ Tokat / Çamlıbel 520x520 Harita</h3>
+      <p class="modalDesc">
+        Kavisli yayla yolu, kuzeydeki köy/D850/Çekerek Irmağı/Petrol Ofisi bağlantısı, güneydeki D850 kavşağı, mavi çatılı baraka, kovanlar ve aracın.
+      </p>
+      <canvas id="mapCanvas" width="380" height="255"></canvas>
+      <div style="font-size:11px;color:#cbd5e1;margin-bottom:10px;">
+        🟢 Oyuncu • ⚪ Araç • 🟡 Kovan • 🔵 Baraka • 🔴 Petrol Ofisi • 🌊 Çekerek Irmağı
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="btn btnPrimary" id="btnCloseMap">Haritayı Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÇOK OYUNCULU ODA & KAYIT PENCERESİ -->
+  <div id="mpModal" class="subModal">
+    <div class="modalCard">
+      <h3>👥 Çok Oyunculu Oda & Kayıt</h3>
+      <p class="modalDesc">
+        Arkadaşınla aynı oda kodunu (örneğin <b>ARICI2</b>) girerek bağlan. Bağlı oyuncular sahnede gerçek zamanlı görünür.
+      </p>
+      <div class="roomStatusBox" id="roomStatusBox">
+        Durum: <b>Bağlı Değil (Tek Kişi)</b> • Bağlı Oyuncu: <b id="peerCountText">0</b>
+      </div>
+      <div class="row">
+        <input id="playerNameInp" class="inp" type="text" maxlength="16" placeholder="Adın (Örn: Arıcı 1)" value="Arıcı 1" />
+        <input id="roomCodeInp" class="inp" type="text" maxlength="12" placeholder="Oda Kodu (Örn: ARICI2)" value="ARICI2" />
+      </div>
+      <div class="row">
+        <button class="btn btnBlue" id="btnJoinRoom">Odaya Bağlan</button>
+        <button class="btn btnDark" id="btnLeaveRoom">Odadan Ayrıl</button>
+      </div>
+      <div class="row">
+        <button class="btn btnGreen" id="btnLoadSave">Kayıt Yükle</button>
+        <button class="btn btnRed" id="btnResetSave">Kaydı Sıfırla</button>
+      </div>
+      <div class="row" style="margin-bottom:0;">
+        <button class="btn btnPrimary" id="btnCloseMp">Oyuna Dön</button>
+      </div>
+      <div class="noteBox">
+        <b>MP Test Bilgisi:</b> Aynı cihaz/tarayıcıda açılan sekmeler arasında <code>BroadcastChannel</code> ile anlık senkronize çalışır.
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    (function () {
+      const statusBar = document.getElementById('statusBar');
+      function setStatus(text, isError) {
+        if (!statusBar) return;
+        statusBar.textContent = text;
+        statusBar.style.background = isError
+          ? 'rgba(185, 28, 28, 0.95)'
+          : 'rgba(15, 23, 42, 0.92)';
+      }
+
+      function bindTap(el, handler) {
+        if (!el) return;
+        let touched = false;
+        el.addEventListener('touchend', function (e) {
+          touched = true;
+          e.preventDefault();
+          handler(e);
+          setTimeout(function () { touched = false; }, 260);
+        }, { passive: false });
+        el.addEventListener('click', function (e) {
+          if (touched) return;
+          handler(e);
+        });
+      }
+
+      let money = 150000;
+      let totalHives = 36;
+      let hutLevel = 1;
+      let activeMenuTab = 'main';
+      let currentVehicleId = 'transit_2012_tek';
+      const ownedVehicles = {
+        transit_2012_tek: true,
+        kamyonet_tek_pro: false,
+        cift_kabin_yayla: false,
+        cift_kabin_4x4: false,
+        cingan_transit: false
+      };
+
+      const VEHICLE_SPECS = {
+        transit_2012_tek: {
+          id: 'transit_2012_tek',
+          name: '2012 Transit Tek Kabin Kasa',
+          category: 'Tek Kabin',
+          price: 0,
+          maxCargo: 60,
+          topSpeed: 0.56,
+          accel: 0.015,
+          cabinType: 'single',
+          bedType: 'open',
+          wheelRadius: 0.46,
+          desc: 'Düz 2012 beyaz tek kabin Ford Transit kasalı kamyonet, 60 kovan kasa.'
+        },
+        kamyonet_tek_pro: {
+          id: 'kamyonet_tek_pro',
+          name: 'Yayla Tek Kabin Kamyonet Pro',
+          category: 'Tek Kabin',
+          price: 85000,
+          maxCargo: 72,
+          topSpeed: 0.64,
+          accel: 0.018,
+          cabinType: 'single',
+          bedType: 'open',
+          wheelRadius: 0.47,
+          desc: 'Güçlü motorlu düz tek kabin yayla kamyoneti, 72 kovan kapasite.'
+        },
+        cift_kabin_yayla: {
+          id: 'cift_kabin_yayla',
+          name: 'Çift Kabin Yayla Kamyonet',
+          category: 'Çift Kabin',
+          price: 115000,
+          maxCargo: 54,
+          topSpeed: 0.62,
+          accel: 0.017,
+          cabinType: 'double',
+          bedType: 'open',
+          wheelRadius: 0.47,
+          desc: '4 kapılı çift kabin ekip kamyoneti, arka kasada 54 kovan alanı.'
+        },
+        cift_kabin_4x4: {
+          id: 'cift_kabin_4x4',
+          name: 'Çift Kabin Sürücü Kamyonet',
+          category: 'Çift Kabin',
+          price: 145000,
+          maxCargo: 60,
+          topSpeed: 0.68,
+          accel: 0.02,
+          cabinType: 'double',
+          bedType: 'open',
+          wheelRadius: 0.48,
+          desc: 'Geniş çift kabin ve yüksek hız sunan yayla kamyoneti, 60 kovan.'
+        },
+        cingan_transit: {
+          id: 'cingan_transit',
+          name: 'Cıngan Kasa Transit Minibüs',
+          category: 'Cıngan Kasa',
+          price: 130000,
+          maxCargo: 68,
+          topSpeed: 0.63,
+          accel: 0.017,
+          cabinType: 'single',
+          bedType: 'cingan',
+          wheelRadius: 0.46,
+          desc: 'Kapalı cıngan kasa Transit minibüs, kovanları hava koşullarından korur.'
+        }
+      };
+
+      const quests = [
+        { id: 'smoke_3', title: 'Cıda Ustası', desc: 'Cıdayı 3 kez yak.', target: 3, progress: 0, reward: 12000, claimed: false },
+        { id: 'vent_4', title: 'Havalandırma Kontrolü', desc: '4 kovanın havalığını aç.', target: 4, progress: 0, reward: 15000, claimed: false },
+        { id: 'syrup_5', title: 'Şurup Takviyesi', desc: '5 kovanı şurup ile besle.', target: 5, progress: 0, reward: 22000, claimed: false },
+        { id: 'harvest_4', title: 'Çamlıbel Bal Hasadı', desc: '4 kez bal sağ.', target: 4, progress: 0, reward: 30000, claimed: false },
+        { id: 'load_6', title: 'Kovan Nakliyesi', desc: 'Aracın kasasına 6 kovan yükle.', target: 6, progress: 0, reward: 25000, claimed: false },
+        { id: 'drive_120', title: 'Yayla Yolu Devriyesi', desc: 'Araçla yayla yolunda 120m sür.', target: 120, progress: 0, reward: 20000, claimed: false }
+      ];
+
+      function advanceQuest(id, amount) {
+        const q = quests.find(function (item) { return item.id === id; });
+        if (!q) return;
+        q.progress = Math.min(q.target, q.progress + (amount || 1));
+        updateQuestHUD();
+      }
+
+      function getNextQuestSummary() {
+        const pending = quests.find(function (q) { return q.progress < q.target || !q.claimed; });
+        if (!pending) return '🎯 Tüm görevler tamamlandı!';
+        const statusTag = pending.progress >= pending.target ? 'Ödül Hazır!' : (Math.floor(pending.progress) + '/' + pending.target);
+        return '🎯 Görev: ' + pending.title + ' (' + statusTag + ') • +₺' + pending.reward.toLocaleString('tr-TR');
+      }
+
+      const menuOverlay = document.getElementById('menuOverlay');
+      const menuContent = document.getElementById('menuContent');
+      const menuMoneyPill = document.getElementById('menuMoneyPill');
+      const hudMoneyPill = document.getElementById('hudMoneyPill');
+      const hudQuestLine = document.getElementById('hudQuestLine');
+      const questsModal = document.getElementById('questsModal');
+      const questsModalList = document.getElementById('questsModalList');
+      const mapModal = document.getElementById('mapModal');
+      const mpModal = document.getElementById('mpModal');
+      const playerNameInp = document.getElementById('playerNameInp');
+      const roomCodeInp = document.getElementById('roomCodeInp');
+      const roomStatusBox = document.getElementById('roomStatusBox');
+      const peerCountText = document.getElementById('peerCountText');
+      const modeBadge = document.getElementById('modeBadge');
+      const roomBadge = document.getElementById('roomBadge');
+      const infoPanel = document.getElementById('infoPanel');
+      const syrupText = document.getElementById('syrupText');
+      const cargoText = document.getElementById('cargoText');
+      const fedText = document.getElementById('fedText');
+      const smokerText = document.getElementById('smokerText');
+      const ventCountText = document.getElementById('ventCountText');
+      const selectedHiveText = document.getElementById('selectedHiveText');
+      const hungerVal = document.getElementById('hungerVal');
+      const hungerBar = document.getElementById('hungerBar');
+      const energyVal = document.getElementById('energyVal');
+      const energyBar = document.getElementById('energyBar');
+      const toastEl = document.getElementById('toast');
+      const footControls = document.getElementById('footControls');
+      const driveControls = document.getElementById('driveControls');
+      const btnEat = document.getElementById('btnEat');
+      const btnSleep = document.getElementById('btnSleep');
+      const btnSmoke = document.getElementById('btnSmoke');
+      const btnExitInspect = document.getElementById('btnExitInspect');
+      const weatherBtn = document.getElementById('weatherBtn');
+      const camBtn = document.getElementById('camBtn');
+      const speedRead = document.getElementById('speedRead');
+      const btnTurnLeft = document.getElementById('btnTurnLeft');
+      const btnTurnRight = document.getElementById('btnTurnRight');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.style.display = 'none';
+        }, 2200);
+      }
+
+      function updateMoneyUI() {
+        const formatted = '₺' + Math.max(0, Math.round(money)).toLocaleString('tr-TR');
+        if (menuMoneyPill) menuMoneyPill.textContent = 'Bütçe: ' + formatted;
+        if (hudMoneyPill) hudMoneyPill.textContent = formatted;
+      }
+
+      function updateQuestHUD() {
+        if (hudQuestLine) hudQuestLine.textContent = getNextQuestSummary();
+      }
+
+      let syncHudFn = function () {};
+      let rebuildTruckModelFn = function () {};
+      let syncFieldHivesFn = function () {};
+      let applyHutUpgradeFn = function () {};
+      let drawMapFn = function () {};
+
+      function setMenuTab(tabName) {
+        activeMenuTab = tabName;
+        ['main', 'garage', 'hives', 'hut', 'quests'].forEach(function (k) {
+          const idMap = {
+            main: 'tabMainBtn',
+            garage: 'tabGarageBtn',
+            hives: 'tabHiveShopBtn',
+            hut: 'tabHutBtn',
+            quests: 'tabQuestsBtn'
+          };
+          const btn = document.getElementById(idMap[k]);
+          if (btn) btn.classList.toggle('active', k === tabName);
+        });
+        renderMenuContent();
+      }
+
+      function closeMenuAndPlay() {
+        if (menuOverlay) menuOverlay.style.display = 'none';
+        syncHudFn();
+        showToast('Yaylaya indin, iyi çalışmalar!');
+      }
+
+      function openMenuAt(tabName) {
+        if (menuOverlay) menuOverlay.style.display = 'flex';
+        setMenuTab(tabName || 'main');
+      }
+
+      function renderMenuContent() {
+        if (!menuContent) return;
+        updateMoneyUI();
+
+        if (activeMenuTab === 'main') {
+          menuContent.innerHTML =
+            '<div class="gridCards">' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>▶ Oyuna Gir / Devam Et</h4><p>520x520 yayla haritasına in, cıda yak, tek tek kovan havalığı aç, şurup ver, bal sağ ve araç sür.</p></div>' +
+                '<button class="btn btnGreen" id="cardEnterGameBtn">Oyuna Gir</button>' +
+              '</div>' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>🚚 Garaj & 5 Araç</h4><p>2 tek kabin kamyonet, 2 çift kabin kamyonet ve 1 cıngan kasa Transit minibüs arasından seç veya satın al.</p></div>' +
+                '<button class="btn btnPrimary" id="cardOpenGarageBtn">Garajı Aç</button>' +
+              '</div>' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>🍯 Kovan Mağazası & Baraka</h4><p>Yeni kovan ekle, mavi çatılı barakayı yükselt veya görev ödülleriyle bütçeni büyüt.</p></div>' +
+                '<button class="btn btnBlue" id="cardOpenHiveShopBtn">Kovan Mağazası</button>' +
+              '</div>' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>🗺️ Harita, Görevler & Oda</h4><p>520x520 yayla haritasını, kuzey/güney bağlantıları, görevleri ve çok oyunculu oda ekranını aç.</p></div>' +
+                '<div class="row" style="margin-bottom:0;">' +
+                  '<button class="btn btnDark" id="cardOpenMapBtn">Harita</button>' +
+                  '<button class="btn btnDark" id="cardOpenQuestsBtn">Görevler</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          bindTap(document.getElementById('cardEnterGameBtn'), closeMenuAndPlay);
+          bindTap(document.getElementById('cardOpenGarageBtn'), function () { setMenuTab('garage'); });
+          bindTap(document.getElementById('cardOpenHiveShopBtn'), function () { setMenuTab('hives'); });
+          bindTap(document.getElementById('cardOpenMapBtn'), function () {
+            if (mapModal) { mapModal.style.display = 'flex'; drawMapFn(); }
+          });
+          bindTap(document.getElementById('cardOpenQuestsBtn'), function () {
+            openQuestsModal();
+          });
+          return;
+        }
+
+        if (activeMenuTab === 'garage') {
+          let html = '<div class="gridCards">';
+          Object.keys(VEHICLE_SPECS).forEach(function (key) {
+            const v = VEHICLE_SPECS[key];
+            const isOwned = !!ownedVehicles[key];
+            const isSelected = currentVehicleId === key;
+            html +=
+              '<div class="infoBoxCard">' +
+                '<div>' +
+                  '<h4>' + v.name + '</h4>' +
+                  '<p>' + v.desc + '</p>' +
+                  '<span class="specTag">' + v.category + ' • Kasa: ' + v.maxCargo + '</span>' +
+                '</div>' +
+                (isSelected
+                  ? '<button class="btn btnGreen" data-v-play="' + key + '">Seçili • Oyuna Gir</button>'
+                  : isOwned
+                    ? '<button class="btn btnBlue" data-v-select="' + key + '">Araca Geç</button>'
+                    : '<button class="btn btnPrimary" data-v-buy="' + key + '">Satın Al (₺' + v.price.toLocaleString('tr-TR') + ')</button>') +
+              '</div>';
+          });
+          html += '</div>';
+          menuContent.innerHTML = html;
+
+          menuContent.querySelectorAll('[data-v-play]').forEach(function (b) {
+            bindTap(b, function () {
+              currentVehicleId = b.getAttribute('data-v-play');
+              rebuildTruckModelFn();
+              closeMenuAndPlay();
+            });
+          });
+          menuContent.querySelectorAll('[data-v-select]').forEach(function (b) {
+            bindTap(b, function () {
+              currentVehicleId = b.getAttribute('data-v-select');
+              rebuildTruckModelFn();
+              renderMenuContent();
+              showToast(VEHICLE_SPECS[currentVehicleId].name + ' seçildi');
+            });
+          });
+          menuContent.querySelectorAll('[data-v-buy]').forEach(function (b) {
+            bindTap(b, function () {
+              const id = b.getAttribute('data-v-buy');
+              const spec = VEHICLE_SPECS[id];
+              if (!spec) return;
+              if (money < spec.price) {
+                showToast('Yeterli bütçe yok');
+                return;
+              }
+              money -= spec.price;
+              ownedVehicles[id] = true;
+              currentVehicleId = id;
+              rebuildTruckModelFn();
+              renderMenuContent();
+              showToast(spec.name + ' satın alındı!');
+            });
+          });
+          return;
+        }
+
+        if (activeMenuTab === 'hives') {
+          menuContent.innerHTML =
+            '<div class="gridCards">' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>🍯 +6 Kovan Ekle</h4><p>Mevcut kovan: <b>' + totalHives + '/120</b>. Yayla arılığına 6 yeni kovan ekler.</p></div>' +
+                '<button class="btn btnPrimary" id="buy6HivesBtn">Satın Al (₺18.000)</button>' +
+              '</div>' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>📦 +12 Kovan Paketi</h4><p>Büyük arılık paketi ile sürü kapasitesini hızla büyüt.</p></div>' +
+                '<button class="btn btnBlue" id="buy12HivesBtn">Satın Al (₺34.000)</button>' +
+              '</div>' +
+            '</div>';
+
+          bindTap(document.getElementById('buy6HivesBtn'), function () {
+            if (totalHives >= 120) { showToast('Maksimum kovan sınırına ulaşıldı'); return; }
+            if (money < 18000) { showToast('Yeterli bütçe yok'); return; }
+            money -= 18000;
+            totalHives = Math.min(120, totalHives + 6);
+            syncFieldHivesFn();
+            renderMenuContent();
+            showToast('+6 kovan eklendi!');
+          });
+          bindTap(document.getElementById('buy12HivesBtn'), function () {
+            if (totalHives >= 120) { showToast('Maksimum kovan sınırına ulaşıldı'); return; }
+            if (money < 34000) { showToast('Yeterli bütçe yok'); return; }
+            money -= 34000;
+            totalHives = Math.min(120, totalHives + 12);
+            syncFieldHivesFn();
+            renderMenuContent();
+            showToast('+12 kovan eklendi!');
+          });
+          return;
+        }
+
+        if (activeMenuTab === 'hut') {
+          const nextCost = hutLevel * 25000;
+          menuContent.innerHTML =
+            '<div class="gridCards">' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>🏡 Baraka Seviye ' + hutLevel + '/3</h4><p>Baraka kulübeyi geliştirerek yayla tesisini büyüt.</p></div>' +
+                (hutLevel < 3
+                  ? '<button class="btn btnGreen" id="upgradeHutBtn">Yükselt (₺' + nextCost.toLocaleString('tr-TR') + ')</button>'
+                  : '<button class="btn btnDark" disabled>Maksimum Seviye</button>') +
+              '</div>' +
+              '<div class="infoBoxCard">' +
+                '<div><h4>▶ Oyuna Dön</h4><p>Barakaya yürüyüp yemek yiyebilir ve dinlenebilirsin.</p></div>' +
+                '<button class="btn btnPrimary" id="hutPlayBtn">Oyuna Gir</button>' +
+              '</div>' +
+            '</div>';
+
+          const upBtn = document.getElementById('upgradeHutBtn');
+          if (upBtn) {
+            bindTap(upBtn, function () {
+              if (money < nextCost) { showToast('Yeterli bütçe yok'); return; }
+              money -= nextCost;
+              hutLevel++;
+              applyHutUpgradeFn();
+              renderMenuContent();
+              showToast('Baraka Seviye ' + hutLevel + ' oldu!');
+            });
+          }
+          bindTap(document.getElementById('hutPlayBtn'), closeMenuAndPlay);
+          return;
+        }
+
+        if (activeMenuTab === 'quests') {
+          let qHtml = '';
+          quests.forEach(function (q) {
+            const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+            const done = q.progress >= q.target;
+            qHtml +=
+              '<div class="questItem">' +
+                '<div class="questTop"><span>' + q.title + ' (' + Math.floor(q.progress) + '/' + q.target + ')</span><span class="questReward">+₺' + q.reward.toLocaleString('tr-TR') + '</span></div>' +
+                '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">' + q.desc + '</div>' +
+                '<div class="questBarWrap"><div class="questBarFill" style="width:' + pct + '%;"></div></div>' +
+                (q.claimed
+                  ? '<button class="btn btnDark" disabled>Ödül Alındı</button>'
+                  : done
+                    ? '<button class="btn btnGreen" data-claim-q="' + q.id + '">Ödülü Al (+₺' + q.reward.toLocaleString('tr-TR') + ')</button>'
+                    : '<button class="btn btnDark" disabled>Devam Ediyor</button>') +
+              '</div>';
+          });
+          menuContent.innerHTML = qHtml;
+          menuContent.querySelectorAll('[data-claim-q]').forEach(function (btn) {
+            bindTap(btn, function () {
+              const q = quests.find(function (item) { return item.id === btn.getAttribute('data-claim-q'); });
+              if (!q || q.claimed || q.progress < q.target) return;
+              q.claimed = true;
+              money += q.reward;
+              updateMoneyUI();
+              updateQuestHUD();
+              renderMenuContent();
+              showToast('Görev ödülü alındı: +₺' + q.reward.toLocaleString('tr-TR'));
+            });
+          });
+        }
+      }
+
+      function openQuestsModal() {
+        if (!questsModal || !questsModalList) return;
+        let html = '';
+        quests.forEach(function (q) {
+          const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+          const done = q.progress >= q.target;
+          html +=
+            '<div class="questItem">' +
+              '<div class="questTop"><span>' + q.title + ' (' + Math.floor(q.progress) + '/' + q.target + ')</span><span class="questReward">+₺' + q.reward.toLocaleString('tr-TR') + '</span></div>' +
+              '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">' + q.desc + '</div>' +
+              '<div class="questBarWrap"><div class="questBarFill" style="width:' + pct + '%;"></div></div>' +
+              (q.claimed
+                ? '<button class="btn btnDark" disabled>Ödül Alındı</button>'
+                : done
+                  ? '<button class="btn btnGreen" data-m-claim="' + q.id + '">Ödülü Al</button>'
+                  : '<button class="btn btnDark" disabled>Devam Ediyor</button>') +
+            '</div>';
+        });
+        questsModalList.innerHTML = html;
+        questsModalList.querySelectorAll('[data-m-claim]').forEach(function (btn) {
+          bindTap(btn, function () {
+            const q = quests.find(function (item) { return item.id === btn.getAttribute('data-m-claim'); });
+            if (!q || q.claimed || q.progress < q.target) return;
+            q.claimed = true;
+            money += q.reward;
+            updateMoneyUI();
+            updateQuestHUD();
+            openQuestsModal();
+            showToast('Ödül alındı: +₺' + q.reward.toLocaleString('tr-TR'));
+          });
+        });
+        questsModal.style.display = 'flex';
+      }
+
+      // Menü ve Modal Bağlantıları
+      bindTap(document.getElementById('tabMainBtn'), function () { setMenuTab('main'); });
+      bindTap(document.getElementById('tabGarageBtn'), function () { setMenuTab('garage'); });
+      bindTap(document.getElementById('tabHiveShopBtn'), function () { setMenuTab('hives'); });
+      bindTap(document.getElementById('tabHutBtn'), function () { setMenuTab('hut'); });
+      bindTap(document.getElementById('tabQuestsBtn'), function () { setMenuTab('quests'); });
+
+      bindTap(document.getElementById('openMenuHudBtn'), function () { openMenuAt('main'); });
+      bindTap(document.getElementById('questsBtn'), openQuestsModal);
+      bindTap(document.getElementById('btnCloseQuests'), function () {
+        if (questsModal) questsModal.style.display = 'none';
+      });
+      bindTap(document.getElementById('mapBtn'), function () {
+        if (mapModal) { mapModal.style.display = 'flex'; drawMapFn(); }
+      });
+      bindTap(document.getElementById('btnCloseMap'), function () {
+        if (mapModal) mapModal.style.display = 'none';
+      });
+
+      renderMenuContent();
+      updateQuestHUD();
+
+      function startSimulator() {
+        if (typeof THREE === 'undefined') {
+          setStatus('Three.js yüklenemedi, yeniden deneniyor...', true);
+          return;
+        }
+        setStatus('Tokat / Çamlıbel Yaylası 520x520 • Harita, Görevler, Garaj & Cıda Aktif', false);
+
+        const MAX_FED = 36;
+        const SAVE_KEY = 'aricilik_3d_camlibel_full_v1';
+        const myId = 'p_' + Math.random().toString(36).slice(2, 8);
+        let channel = null;
+        let activeRoomCode = '';
+        const remotePlayers = {};
+
+        let inVehicle = false;
+        let insideCam = false;
+        let inspectingHiveId = null;
+        let weatherCycleIdx = 0; // 0: Güneşli, 1: Yağmurlu, 2: Sisli
+        const weatherModes = ['sunny', 'rainy', 'foggy'];
+        let gear = 'P';
+        let turnLeftHeld = false;
+        let turnRightHeld = false;
+        let steerAngle = 0;
+        let carSpeed = 0;
+        let gasPressed = false;
+        let brakePressed = false;
+        let hasSyrup = false;
+        let fedCount = 0;
+        let loadedCount = 0;
+        let smokerActive = false;
+        let selectedHiveId = null;
+        let hunger = 100;
+        let energy = 100;
+        let camYaw = 0.25;
+        let camPitch = 0.34;
+        let camDist = 9.5;
+        let lastSyncTime = 0;
+        let smokeEmitAccum = 0;
+
+        // Prosedürel Dokular
+        function createPlateauTerrainTexture() {
+          const cv = document.createElement('canvas');
+          cv.width = 512;
+          cv.height = 512;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#5c7545';
+          ctx.fillRect(0, 0, 512, 512);
+
+          for (let i = 0; i < 3200; i++) {
+            const x = Math.random() * 512;
+            const y = Math.random() * 512;
+            const r = 1.2 + Math.random() * 4.5;
+            const p = Math.random();
+            if (p < 0.38) ctx.fillStyle = 'rgba(116, 145, 78, 0.32)';
+            else if (p < 0.72) ctx.fillStyle = 'rgba(72, 92, 52, 0.32)';
+            else if (p < 0.9) ctx.fillStyle = 'rgba(154, 132, 86, 0.24)';
+            else ctx.fillStyle = 'rgba(138, 102, 82, 0.22)';
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          const tex = new THREE.CanvasTexture(cv);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(16, 16);
+          return tex;
+        }
+
+        function createRoadTexture() {
+          const cv = document.createElement('canvas');
+          cv.width = 128;
+          cv.height = 256;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#a48c6c';
+          ctx.fillRect(0, 0, 128, 256);
+
+          for (let i = 0; i < 900; i++) {
+            const x = Math.random() * 128;
+            const y = Math.random() * 256;
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(68, 55, 40, 0.24)' : 'rgba(222, 202, 174, 0.22)';
+            ctx.fillRect(x, y, 2.5, 2.5);
+          }
+          ctx.fillStyle = 'rgba(248, 250, 252, 0.36)';
+          ctx.fillRect(61, 20, 6, 48);
+          ctx.fillRect(61, 104, 6, 48);
+          ctx.fillRect(61, 188, 6, 48);
+
+          const tex = new THREE.CanvasTexture(cv);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(1, 34);
+          return tex;
+        }
+
+        function createWoodTexture(baseHex, grainHex) {
+          const cv = document.createElement('canvas');
+          cv.width = 128;
+          cv.height = 128;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(0, 0, 128, 128);
+          ctx.strokeStyle = grainHex;
+          ctx.lineWidth = 1.5;
+          for (let y = 4; y < 128; y += 6) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.bezierCurveTo(42, y + (Math.random() - 0.5) * 5, 86, y + (Math.random() - 0.5) * 5, 128, y);
+            ctx.stroke();
+          }
+          const tex = new THREE.CanvasTexture(cv);
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          return tex;
+        }
+
+        function createGrilleTexture() {
+          const cv = document.createElement('canvas');
+          cv.width = 256;
+          cv.height = 128;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#1b2028';
+          ctx.fillRect(0, 0, 256, 128);
+          ctx.fillStyle = '#323a46';
+          for (let y = 14; y < 116; y += 22) {
+            ctx.fillRect(10, y, 236, 10);
+          }
+          for (let x = 22; x < 236; x += 26) {
+            ctx.fillStyle = '#10141a';
+            ctx.fillRect(x, 10, 6, 108);
+          }
+          return new THREE.CanvasTexture(cv);
+        }
+
+        function createPlateTexture(plateText) {
+          const cv = document.createElement('canvas');
+          cv.width = 256;
+          cv.height = 64;
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(0, 0, 256, 64);
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fillRect(0, 0, 28, 64);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 14px sans-serif';
+          ctx.fillText('TR', 5, 42);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(2, 2, 252, 60);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 30px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(plateText || '60 AR 2012', 142, 43);
+          return new THREE.CanvasTexture(cv);
+        }
+
+        function createSkyTexture() {
+          const cv = document.createElement('canvas');
+          cv.width = 32;
+          cv.height = 256;
+          const ctx = cv.getContext('2d');
+          const grad = ctx.createLinearGradient(0, 0, 0, 256);
+          grad.addColorStop(0.0, '#1e5b9c');
+          grad.addColorStop(0.55, '#68aee0');
+          grad.addColorStop(1.0, '#d8ecfa');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 32, 256);
+          return new THREE.CanvasTexture(cv);
+        }
+
+        // THREE.JS SAHNE
+        const scene = new THREE.Scene();
+        const skyTex = createSkyTexture();
+        scene.background = skyTex;
+        scene.fog = new THREE.FogExp2(0xc3d9e6, 0.0034);
+
+        const camera = new THREE.PerspectiveCamera(
+          62,
+          window.innerWidth / window.innerHeight,
+          0.08,
+          700
+        );
+        const renderer = new THREE.WebGLRenderer({
+          canvas: document.getElementById('c'),
+          antialias: true
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+
+        const hemiLight = new THREE.HemisphereLight(0xe6f4ff, 0x695036, 0.94);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.32);
+        sunLight.position.set(55, 78, 45);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 230;
+        const dShadow = 60;
+        sunLight.shadow.camera.left = -dShadow;
+        sunLight.shadow.camera.right = dShadow;
+        sunLight.shadow.camera.top = dShadow;
+        sunLight.shadow.camera.bottom = -dShadow;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+
+        // 520x520 Tokat / Çamlıbel Yaylası Plato Yüksekliği
+        function getH(x, z) {
+          const distFromCenter = Math.hypot(x, z);
+          const rolling =
+            Math.sin(x * 0.015) * Math.cos(z * 0.015) * 3.6 +
+            Math.sin(x * 0.042 + z * 0.028) * 1.1 +
+            Math.cos(x * 0.024 - z * 0.036) * 0.85;
+          const rimHills = Math.max(0, (distFromCenter - 130) * 0.1);
+          const valleyDip = Math.exp(-Math.pow((x + 42) * 0.022, 2)) * -1.6;
+          return rolling + rimHills + valleyDip;
+        }
+
+        // Ana kavisli yayla yolu merkez hattı
+        function getMainRoadCenterX(z) {
+          const baseCurve = -12 + Math.sin(z * 0.016) * 15;
+          if (z > 135) {
+            const t = Math.min(1, (z - 135) / 115);
+            const smooth = t * t * (3 - 2 * t);
+            return baseCurve * (1 - smooth) + (-36) * smooth;
+          }
+          if (z < -125) {
+            const t = Math.min(1, (-125 - z) / 120);
+            const smooth = t * t * (3 - 2 * t);
+            return baseCurve * (1 - smooth) + (-48) * smooth;
+          }
+          return baseCurve;
+        }
+
+        // Güney yol bitişindeki D850 koridoru & kavşak
+        function getSouthD850CenterX(z) {
+          return -56 + Math.sin((z - 120) * 0.012) * 5;
+        }
+        function getSouthConnectorRoadX(z) {
+          if (z < 128 || z > 245) return null;
+          const t = (z - 128) / (245 - 128);
+          const startX = getMainRoadCenterX(128);
+          const endX = getSouthD850CenterX(245) + 8;
+          return startX * (1 - t) + endX * t;
+        }
+
+        // Kuzey yol bitişindeki D850 koridoru, Çekerek Irmağı, Petrol Ofisi, köy sokakları ve çapraz yol
+        function getNorthD850CenterX(z) {
+          return -62 + Math.sin((z + 120) * 0.012) * 5;
+        }
+        function getNorthCekerekZ(x) {
+          return -224 + Math.sin(x * 0.022) * 8;
+        }
+        function getNorthDiagonalRoadX(z) {
+          if (z > -120 || z < -245) return null;
+          const t = (-120 - z) / 125;
+          return getMainRoadCenterX(-120) + t * 88;
+        }
+        function getVillageStreetDistance(x, z) {
+          if (z > -98 || z < -212 || x < -54 || x > 28) return Infinity;
+          let minD = Infinity;
+          const streetZs = [-116, -138, -160, -182, -202];
+          for (let i = 0; i < streetZs.length; i++) {
+            minD = Math.min(minD, Math.abs(z - streetZs[i]));
+          }
+          const streetXs = [-44, -24, -4, 14];
+          for (let i = 0; i < streetXs.length; i++) {
+            minD = Math.min(minD, Math.abs(x - streetXs[i]));
+          }
+          return minD;
+        }
+
+        // Yayla içi toprak tekerlek izleri
+        function getDirtTrackA_X(z) {
+          if (z < -118 || z > 125) return null;
+          return -17 + Math.sin(z * 0.032) * 3.5 + (z > -6 ? (z + 6) * 0.025 : 0);
+        }
+        function getDirtTrackB_X(z) {
+          if (z < -118 || z > 125) return null;
+          if (z < -6) {
+            const t = (z + 118) / 112;
+            return -28 * (1 - t) + (-17) * t + Math.cos(z * 0.04) * 1.4;
+          }
+          return -17 - (z + 6) * 0.14 + Math.sin(z * 0.035) * 2.2;
+        }
+
+        function getRoadOrTrackSample(x, z) {
+          let minDist = Infinity;
+          let targetH = null;
+
+          if (Math.abs(z) <= 246) {
+            const rx = getMainRoadCenterX(z);
+            const d = Math.abs(x - rx);
+            if (d < minDist) { minDist = d; targetH = getH(rx, z); }
+          }
+
+          if (z >= 108 && z <= 252) {
+            const dx = getSouthD850CenterX(z);
+            const d = Math.abs(x - dx);
+            if (d < minDist) { minDist = d; targetH = getH(dx, z); }
+            const roundX = getSouthD850CenterX(182);
+            const roundZ = 182;
+            const rd = Math.abs(Math.hypot(x - roundX, z - roundZ) - 9.5);
+            if (rd < minDist) { minDist = rd; targetH = getH(roundX, roundZ); }
+          }
+
+          const sConnX = getSouthConnectorRoadX(z);
+          if (sConnX !== null) {
+            const d = Math.abs(x - sConnX);
+            if (d < minDist) { minDist = d; targetH = getH(sConnX, z); }
+          }
+
+          if (z <= -108 && z >= -252) {
+            const nx = getNorthD850CenterX(z);
+            const d = Math.abs(x - nx);
+            if (d < minDist) { minDist = d; targetH = getH(nx, z); }
+          }
+
+          const nDiagX = getNorthDiagonalRoadX(z);
+          if (nDiagX !== null) {
+            const d = Math.abs(x - nDiagX);
+            if (d < minDist) { minDist = d; targetH = getH(nDiagX, z); }
+          }
+
+          const vDist = getVillageStreetDistance(x, z);
+          if (vDist < minDist) { minDist = vDist; targetH = getH(x, z); }
+
+          const trackA = getDirtTrackA_X(z);
+          if (trackA !== null) {
+            const dA = Math.abs(x - trackA);
+            if (dA < minDist) { minDist = dA; targetH = getH(trackA, z); }
+          }
+          const trackB = getDirtTrackB_X(z);
+          if (trackB !== null) {
+            const dB = Math.abs(x - trackB);
+            if (dB < minDist) { minDist = dB; targetH = getH(trackB, z); }
+          }
+
+          return { dist: minDist, height: targetH };
+        }
+
+        function getTerrainH(x, z) {
+          const baseH = getH(x, z);
+          const sample = getRoadOrTrackSample(x, z);
+          const halfRoad = 3.2;
+          const blendWidth = 6.5;
+          let hOut = baseH;
+          if (sample.height !== null) {
+            if (sample.dist <= halfRoad) {
+              hOut = sample.height;
+            } else if (sample.dist < halfRoad + blendWidth) {
+              const t = (sample.dist - halfRoad) / blendWidth;
+              const smooth = t * t * (3 - 2 * t);
+              hOut = sample.height * (1 - smooth) + baseH * smooth;
+            }
+          }
+          const creekZ = getNorthCekerekZ(x);
+          const creekDist = Math.abs(z - creekZ);
+          if (creekDist < 12) {
+            const tC = 1 - creekDist / 12;
+            hOut -= tC * tC * 1.45;
+          }
+          return hOut;
+        }
+
+        function getTerrainPatchBlend(x, z) {
+          const cPasture = new THREE.Color(0x526b3e);
+          const cLushMeadow = new THREE.Color(0x637d48);
+          const cDryGrass = new THREE.Color(0x8a8458);
+          const cMoundSoil = new THREE.Color(0x7c5b49);
+          const cFieldDark = new THREE.Color(0x435436);
+          const cFieldTan = new THREE.Color(0x8c7b5c);
+          const cRoadVerge = new THREE.Color(0xcab698);
+          const cRoadAsphalt = new THREE.Color(0x697078);
+          const cTrackDirt = new THREE.Color(0x9f8564);
+          const cWater = new THREE.Color(0x2b5b78);
+
+          const col = cPasture.clone();
+
+          const field1 = Math.max(0, 1 - Math.hypot((x - 42) / 38, (z + 32) / 56));
+          if (field1 > 0) {
+            const furrow = 0.5 + 0.5 * Math.sin((x + z) * 0.45);
+            col.lerp(cFieldDark.clone().lerp(cFieldTan, furrow * 0.72), Math.min(0.88, field1 * 0.92));
+          }
+          const field2 = Math.max(0, 1 - Math.hypot((x - 48) / 44, (z - 75) / 52));
+          if (field2 > 0) {
+            const furrow2 = 0.5 + 0.5 * Math.cos((x * 0.5 - z * 0.35));
+            col.lerp(cLushMeadow.clone().lerp(cFieldTan, furrow2 * 0.65), Math.min(0.85, field2 * 0.88));
+          }
+          const field3 = Math.max(0, 1 - Math.hypot((x + 68) / 36, (z + 65) / 48));
+          if (field3 > 0) {
+            col.lerp(cFieldTan.clone().lerp(cDryGrass, 0.5), Math.min(0.82, field3 * 0.85));
+          }
+
+          const moundMain = Math.max(0, 1 - Math.hypot((x - 6) / 24, (z + 24) / 22));
+          if (moundMain > 0) col.lerp(cMoundSoil, Math.min(0.84, moundMain * 0.88));
+          const moundSouth = Math.max(0, 1 - Math.hypot((x + 4) / 22, (z - 34) / 24));
+          if (moundSouth > 0) col.lerp(cMoundSoil, Math.min(0.76, moundSouth * 0.8));
+
+          const meadow = Math.max(0, 1 - Math.hypot((x + 28) / 30, (z - 12) / 34));
+          if (meadow > 0) col.lerp(cLushMeadow, Math.min(0.75, meadow * 0.8));
+
+          const creekDist = Math.abs(z - getNorthCekerekZ(x));
+          if (creekDist < 8.5 && x > -130 && x < 120) {
+            col.lerp(cWater, Math.max(0, 1 - creekDist / 8.5) * 0.9);
+          }
+
+          if (Math.abs(z) <= 245) {
+            const dMain = Math.abs(x - getMainRoadCenterX(z));
+            if (dMain < 2.5) col.lerp(cRoadVerge, (1 - dMain / 2.5) * 0.92);
+            else if (dMain < 4.5) col.lerp(cRoadVerge, (1 - (dMain - 2.5) / 2.0) * 0.45);
+          }
+
+          if (z >= 112 && z <= 248) {
+            const dSouthD850 = Math.abs(x - getSouthD850CenterX(z));
+            if (dSouthD850 < 4.6) col.lerp(cRoadAsphalt, (1 - dSouthD850 / 4.6) * 0.92);
+            const roundX = getSouthD850CenterX(182);
+            const roundZ = 182;
+            const rDist = Math.hypot(x - roundX, z - roundZ);
+            if (rDist > 4.2 && rDist < 13.5) col.lerp(cRoadAsphalt, 0.78);
+          }
+          const sConnX = getSouthConnectorRoadX(z);
+          if (sConnX !== null) {
+            const dConn = Math.abs(x - sConnX);
+            if (dConn < 2.8) col.lerp(cRoadVerge, (1 - dConn / 2.8) * 0.85);
+          }
+
+          if (z <= -112 && z >= -248) {
+            const dNorthD850 = Math.abs(x - getNorthD850CenterX(z));
+            if (dNorthD850 < 4.6) col.lerp(cRoadAsphalt, (1 - dNorthD850 / 4.6) * 0.92);
+          }
+          const nDiagX = getNorthDiagonalRoadX(z);
+          if (nDiagX !== null) {
+            const dDiag = Math.abs(x - nDiagX);
+            if (dDiag < 2.6) col.lerp(cRoadVerge, (1 - dDiag / 2.6) * 0.85);
+          }
+          const vDist = getVillageStreetDistance(x, z);
+          if (vDist < 2.2) col.lerp(cRoadAsphalt, (1 - vDist / 2.2) * 0.78);
+
+          const tAX = getDirtTrackA_X(z);
+          if (tAX !== null) {
+            const dA = Math.abs(x - tAX);
+            if (dA < 1.55) col.lerp(cTrackDirt, (1 - dA / 1.55) * 0.85);
+          }
+          const tBX = getDirtTrackB_X(z);
+          if (tBX !== null) {
+            const dB = Math.abs(x - tBX);
+            if (dB < 1.45) col.lerp(cTrackDirt, (1 - dB / 1.45) * 0.82);
+          }
+
+          return col;
+        }
+
+        const hutX = -17;
+        const hutZ = -6;
+        const initTX = -7.5;
+        const initTZ = 4;
+        const initPX = -2.2;
+        const initPZ = 3.5;
+
+        function isClearWorldSpot(x, z, minClearance) {
+          const pad = minClearance || 3.4;
+          const sample = getRoadOrTrackSample(x, z);
+          if (sample.dist < pad) return false;
+          if (Math.hypot(x - hutX, z - hutZ) < pad + 3.2) return false;
+          if (Math.hypot(x - initTX, z - initTZ) < pad + 2.5) return false;
+          if (Math.hypot(x - initPX, z - initPZ) < pad + 1.5) return false;
+          if (z < -105 && z > -215 && x > -56 && x < 26) return false;
+          return true;
+        }
+
+        // 520x520 Arazi Mesh
+        const groundTex = createPlateauTerrainTexture();
+        const groundGeo = new THREE.PlaneGeometry(520, 520, 180, 180);
+        groundGeo.rotateX(-Math.PI / 2);
+        const posAttr = groundGeo.attributes.position;
+        const colors = new Float32Array(posAttr.count * 3);
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i);
+          const z = posAttr.getZ(i);
+          posAttr.setY(i, getTerrainH(x, z));
+          const c = getTerrainPatchBlend(x, z);
+          colors[i * 3] = c.r;
+          colors[i * 3 + 1] = c.g;
+          colors[i * 3 + 2] = c.b;
+        }
+        groundGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        groundGeo.computeVertexNormals();
+        const ground = new THREE.Mesh(
+          groundGeo,
+          new THREE.MeshStandardMaterial({
+            map: groundTex,
+            vertexColors: true,
+            roughness: 0.94,
+            metalness: 0.02
+          })
+        );
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Ufuk tepeleri
+        const mtnMat = new THREE.MeshStandardMaterial({
+          color: 0x6b7b86,
+          roughness: 0.95,
+          flatShading: true
+        });
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2;
+          const rad = 232 + (i % 3) * 14;
+          const mx = Math.cos(ang) * rad;
+          const mz = Math.sin(ang) * rad;
+          const h = 24 + (i % 5) * 7;
+          const r = 34 + (i % 4) * 9;
+          const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mtnMat);
+          peak.position.set(mx, getTerrainH(mx, mz) + h * 0.35 - 3, mz);
+          peak.rotation.y = i * 0.7;
+          scene.add(peak);
+        }
+
+        // 3D Ana Yayla Yolu, Güney D850 + Kavşak + Rampa ve Kuzey D850 + Çekerek + Petrol Ofisi + Köy
+        const roadTex = createRoadTexture();
+        const roadGeo = new THREE.PlaneGeometry(4.5, 465, 6, 180);
+        roadGeo.rotateX(-Math.PI / 2);
+        const rPos = roadGeo.attributes.position;
+        for (let i = 0; i < rPos.count; i++) {
+          const localX = rPos.getX(i);
+          const z = rPos.getZ(i) - 10;
+          const worldX = getMainRoadCenterX(z) + localX;
+          rPos.setX(i, worldX);
+          rPos.setZ(i, z);
+          rPos.setY(i, getTerrainH(worldX, z) + 0.05);
+        }
+        roadGeo.computeVertexNormals();
+        const roadMesh = new THREE.Mesh(
+          roadGeo,
+          new THREE.MeshStandardMaterial({
+            map: roadTex,
+            color: 0xd8c3a5,
+            roughness: 0.97,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1
+          })
+        );
+        roadMesh.receiveShadow = true;
+        scene.add(roadMesh);
+
+        const asphaltMat = new THREE.MeshStandardMaterial({
+          color: 0x4b525a,
+          roughness: 0.92,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        });
+
+        const southD850Geo = new THREE.PlaneGeometry(7.6, 136, 4, 48);
+        southD850Geo.rotateX(-Math.PI / 2);
+        const sdPos = southD850Geo.attributes.position;
+        for (let i = 0; i < sdPos.count; i++) {
+          const lx = sdPos.getX(i);
+          const z = 180 + sdPos.getZ(i);
+          const wx = getSouthD850CenterX(z) + lx;
+          sdPos.setX(i, wx);
+          sdPos.setZ(i, z);
+          sdPos.setY(i, getTerrainH(wx, z) + 0.06);
+        }
+        southD850Geo.computeVertexNormals();
+        const southD850Mesh = new THREE.Mesh(southD850Geo, asphaltMat);
+        southD850Mesh.receiveShadow = true;
+        scene.add(southD850Mesh);
+
+        const sConnGeo = new THREE.PlaneGeometry(4.2, 118, 3, 36);
+        sConnGeo.rotateX(-Math.PI / 2);
+        const scPos = sConnGeo.attributes.position;
+        for (let i = 0; i < scPos.count; i++) {
+          const lx = scPos.getX(i);
+          const z = 187 + scPos.getZ(i);
+          const cx = getSouthConnectorRoadX(z) ?? getMainRoadCenterX(z);
+          const wx = cx + lx;
+          scPos.setX(i, wx);
+          scPos.setZ(i, z);
+          scPos.setY(i, getTerrainH(wx, z) + 0.055);
+        }
+        sConnGeo.computeVertexNormals();
+        const sConnMesh = new THREE.Mesh(
+          sConnGeo,
+          new THREE.MeshStandardMaterial({
+            map: roadTex,
+            color: 0xcab698,
+            roughness: 0.96,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1
+          })
+        );
+        sConnMesh.receiveShadow = true;
+        scene.add(sConnMesh);
+
+        const roundX = getSouthD850CenterX(182);
+        const roundZ = 182;
+        const roundRing = new THREE.Mesh(
+          new THREE.RingGeometry(4.2, 12.6, 32),
+          new THREE.MeshStandardMaterial({
+            color: 0x565e68,
+            roughness: 0.9,
+            side: THREE.DoubleSide,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1
+          })
+        );
+        roundRing.rotation.x = -Math.PI / 2;
+        roundRing.position.set(roundX, getTerrainH(roundX, roundZ) + 0.065, roundZ);
+        scene.add(roundRing);
+
+        const roundIsland = new THREE.Mesh(
+          new THREE.CylinderGeometry(4.0, 4.4, 0.35, 24),
+          new THREE.MeshStandardMaterial({ color: 0x7b5b49, roughness: 0.92 })
+        );
+        roundIsland.position.set(roundX, getTerrainH(roundX, roundZ) + 0.14, roundZ);
+        roundIsland.receiveShadow = true;
+        scene.add(roundIsland);
+
+        const northD850Geo = new THREE.PlaneGeometry(7.6, 138, 4, 48);
+        northD850Geo.rotateX(-Math.PI / 2);
+        const ndPos = northD850Geo.attributes.position;
+        for (let i = 0; i < ndPos.count; i++) {
+          const lx = ndPos.getX(i);
+          const z = -180 + ndPos.getZ(i);
+          const wx = getNorthD850CenterX(z) + lx;
+          ndPos.setX(i, wx);
+          ndPos.setZ(i, z);
+          ndPos.setY(i, getTerrainH(wx, z) + 0.06);
+        }
+        northD850Geo.computeVertexNormals();
+        const northD850Mesh = new THREE.Mesh(northD850Geo, asphaltMat);
+        northD850Mesh.receiveShadow = true;
+        scene.add(northD850Mesh);
+
+        const nDiagGeo = new THREE.PlaneGeometry(4.0, 126, 3, 36);
+        nDiagGeo.rotateX(-Math.PI / 2);
+        const ndiPos = nDiagGeo.attributes.position;
+        for (let i = 0; i < ndiPos.count; i++) {
+          const lx = ndiPos.getX(i);
+          const z = -182 + ndiPos.getZ(i);
+          const cx = getNorthDiagonalRoadX(z) ?? getMainRoadCenterX(z);
+          const wx = cx + lx;
+          ndiPos.setX(i, wx);
+          ndiPos.setZ(i, z);
+          ndiPos.setY(i, getTerrainH(wx, z) + 0.055);
+        }
+        nDiagGeo.computeVertexNormals();
+        const nDiagMesh = new THREE.Mesh(
+          nDiagGeo,
+          new THREE.MeshStandardMaterial({
+            map: roadTex,
+            color: 0xcab698,
+            roughness: 0.96,
+            polygonOffset: true,
+            polygonOffsetFactor: -1,
+            polygonOffsetUnits: -1
+          })
+        );
+        nDiagMesh.receiveShadow = true;
+        scene.add(nDiagMesh);
+
+        const villageStreetMat = new THREE.MeshStandardMaterial({
+          color: 0x5c646e,
+          roughness: 0.92,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        });
+        [-116, -138, -160, -182, -202].forEach(function (sz) {
+          const st = new THREE.Mesh(new THREE.PlaneGeometry(78, 3.2), villageStreetMat);
+          st.rotation.x = -Math.PI / 2;
+          st.position.set(-15, getTerrainH(-15, sz) + 0.05, sz);
+          scene.add(st);
+        });
+        [-44, -24, -4, 14].forEach(function (sx) {
+          const stv = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 92), villageStreetMat);
+          stv.rotation.x = -Math.PI / 2;
+          stv.position.set(sx, getTerrainH(sx, -158) + 0.05, -158);
+          scene.add(stv);
+        });
+
+        const creekMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(240, 12),
+          new THREE.MeshStandardMaterial({
+            color: 0x2b6cb0,
+            roughness: 0.25,
+            metalness: 0.35,
+            transparent: true,
+            opacity: 0.86
+          })
+        );
+        creekMesh.rotation.x = -Math.PI / 2;
+        const cMidZ = getNorthCekerekZ(-20);
+        creekMesh.position.set(-20, getTerrainH(-20, cMidZ) - 0.15, cMidZ);
+        scene.add(creekMesh);
+
+        const bridgeX = getNorthD850CenterX(-224);
+        const bridgeZ = getNorthCekerekZ(bridgeX);
+        const bridgeDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(8.6, 0.35, 14.5),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
+        );
+        bridgeDeck.position.set(bridgeX, getTerrainH(bridgeX, bridgeZ) + 0.32, bridgeZ);
+        bridgeDeck.castShadow = true;
+        scene.add(bridgeDeck);
+
+        // Petrol Ofisi İstasyonu
+        const poGroup = new THREE.Group();
+        const poX = getNorthD850CenterX(-152) - 8.5;
+        const poZ = -152;
+        poGroup.position.set(poX, getTerrainH(poX, poZ), poZ);
+        const poCanopy = new THREE.Mesh(
+          new THREE.BoxGeometry(6.8, 0.45, 5.2),
+          new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 })
+        );
+        poCanopy.position.y = 3.5;
+        poCanopy.castShadow = true;
+        poGroup.add(poCanopy);
+        const poTrim = new THREE.Mesh(
+          new THREE.BoxGeometry(7.0, 0.18, 5.4),
+          new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.4 })
+        );
+        poTrim.position.y = 3.75;
+        poGroup.add(poTrim);
+        [[-2.4, -1.8], [2.4, -1.8], [-2.4, 1.8], [2.4, 1.8]].forEach(function (pt) {
+          const colP = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.18, 0.2, 3.4, 10),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+          );
+          colP.position.set(pt[0], 1.7, pt[1]);
+          colP.castShadow = true;
+          poGroup.add(colP);
+        });
+        const pumpIsland = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.25, 3.2),
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 })
+        );
+        pumpIsland.position.set(0, 0.12, 0);
+        poGroup.add(pumpIsland);
+        [-0.8, 0.8].forEach(function (pz) {
+          const pump = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 1.35, 0.65),
+            new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 })
+          );
+          pump.position.set(0, 0.9, pz);
+          poGroup.add(pump);
+        });
+        const poTotem = new THREE.Mesh(
+          new THREE.BoxGeometry(1.4, 4.4, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 })
+        );
+        poTotem.position.set(4.5, 2.2, 2.4);
+        poTotem.castShadow = true;
+        poGroup.add(poTotem);
+        scene.add(poGroup);
+
+        // Kuzey Köy Evleri ve Okul Binası
+        const vHouseMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
+        const vRoofMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.82 });
+        const vSchoolRoofMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.75 });
+        const villageSpots = [
+          [-34, -127, 5.2, 4.2, false],
+          [-14, -127, 5.6, 4.4, false],
+          [5, -127, 4.8, 4.0, false],
+          [-34, -149, 5.4, 4.2, false],
+          [5, -149, 6.0, 4.6, false],
+          [-34, -171, 5.0, 4.2, false],
+          [-14, -171, 5.8, 4.5, false],
+          [5, -171, 5.2, 4.0, false],
+          [-14, -193, 11.5, 6.5, true]
+        ];
+        villageSpots.forEach(function (sp) {
+          const vg = new THREE.Group();
+          vg.position.set(sp[0], getTerrainH(sp[0], sp[1]), sp[1]);
+          const bodyV = new THREE.Mesh(new THREE.BoxGeometry(sp[2], 2.6, sp[3]), vHouseMat);
+          bodyV.position.y = 1.3;
+          bodyV.castShadow = true;
+          bodyV.receiveShadow = true;
+          vg.add(bodyV);
+          const roofV = new THREE.Mesh(
+            new THREE.ConeGeometry(Math.max(sp[2], sp[3]) * 0.72, 1.45, 4),
+            sp[4] ? vSchoolRoofMat : vRoofMat
+          );
+          roofV.position.y = 3.3;
+          roofV.rotation.y = Math.PI / 4;
+          roofV.castShadow = true;
+          vg.add(roofV);
+          scene.add(vg);
+        });
+
+        // Yayla tekerlek izleri (3D düz şeritler)
+        const trackMat = new THREE.MeshStandardMaterial({
+          color: 0x9c8262,
+          roughness: 0.98,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        });
+        [getDirtTrackA_X, getDirtTrackB_X].forEach(function (fnTrack) {
+          const tGeo = new THREE.PlaneGeometry(1.4, 232, 2, 72);
+          tGeo.rotateX(-Math.PI / 2);
+          const tPos = tGeo.attributes.position;
+          for (let i = 0; i < tPos.count; i++) {
+            const lx = tPos.getX(i);
+            const z = 4 + tPos.getZ(i);
+            const tx = fnTrack(z);
+            const wx = (tx !== null ? tx : -17) + lx;
+            tPos.setX(i, wx);
+            tPos.setZ(i, z);
+            tPos.setY(i, getTerrainH(wx, z) + 0.035);
+          }
+          tGeo.computeVertexNormals();
+          const tMesh = new THREE.Mesh(tGeo, trackMat);
+          tMesh.receiveShadow = true;
+          scene.add(tMesh);
+        });
+
+        // Ağaçlar, çalılıklar ve temiz alan kontrollü kayalar
+        const trunkMat = new THREE.MeshStandardMaterial({
+          map: createWoodTexture('#5a3d28', '#3c2617'),
+          roughness: 0.92
+        });
+        const pineMat = new THREE.MeshStandardMaterial({ color: 0x2b4b2f, roughness: 0.88 });
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x456634, roughness: 0.85 });
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x7b756d, roughness: 0.92, flatShading: true });
+
+        function addTree(x, z, scale, isPine) {
+          const tg = new THREE.Group();
+          tg.position.set(x, getTerrainH(x, z), z);
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.2 * scale, 0.32 * scale, 2.3 * scale, 7),
+            trunkMat
+          );
+          trunk.position.y = 1.15 * scale;
+          trunk.castShadow = true;
+          tg.add(trunk);
+
+          if (isPine) {
+            for (let c = 0; c < 3; c++) {
+              const cone = new THREE.Mesh(
+                new THREE.ConeGeometry((1.85 - c * 0.38) * scale, 2.2 * scale, 7),
+                pineMat
+              );
+              cone.position.y = (2.4 + c * 1.15) * scale;
+              cone.castShadow = true;
+              tg.add(cone);
+            }
+          } else {
+            const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.85 * scale, 1), leafMat);
+            crown.position.y = 3.0 * scale;
+            crown.castShadow = true;
+            tg.add(crown);
+          }
+          scene.add(tg);
+        }
+
+        // Yol kenarı çalılık/ağaç sırası ve tekil ağaç
+        for (let z = -110; z <= 115; z += 14) {
+          const hx = getMainRoadCenterX(z) - 4.4;
+          if (isClearWorldSpot(hx, z, 2.8)) {
+            addTree(hx, z, 0.78, z % 28 === 0);
+          }
+        }
+        const loneX = getMainRoadCenterX(-35) + 7.5;
+        if (isClearWorldSpot(loneX, -35, 2.8)) {
+          addTree(loneX, -35, 1.35, false);
+        }
+
+        for (let i = 0; i < 60; i++) {
+          const ang = i * 2.39996;
+          const dist = 34 + (i % 12) * 16;
+          const tx = Math.cos(ang) * dist;
+          const tz = Math.sin(ang) * dist;
+          if (isClearWorldSpot(tx, tz, 4.2)) {
+            addTree(tx, tz, 0.85 + (i % 4) * 0.2, i % 3 !== 0);
+          }
+        }
+
+        for (let i = 0; i < 36; i++) {
+          const rx = Math.sin(i * 19.3) * 135;
+          const rz = Math.cos(i * 13.7) * 135;
+          if (!isClearWorldSpot(rx, rz, 4.5)) continue;
+          const rock = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.75 + (i % 3) * 0.55, 0),
+            rockMat
+          );
+          rock.position.set(rx, getTerrainH(rx, rz) + 0.32, rz);
+          rock.rotation.set(i * 0.4, i * 0.9, 0.2);
+          rock.castShadow = true;
+          rock.receiveShadow = true;
+          scene.add(rock);
+        }
+
+        // Mavi Çatılı Baraka Kulübe + Yükseltmeler
+        const hut = new THREE.Group();
+        hut.position.set(hutX, getTerrainH(hutX, hutZ), hutZ);
+        const woodTex = createWoodTexture('#785336', '#4a301c');
+        const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88 });
+        const blueRoofMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55, metalness: 0.25 });
+
+        const floorHut = new THREE.Mesh(
+          new THREE.BoxGeometry(7.2, 0.28, 6.2),
+          new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb89778, roughness: 0.9 })
+        );
+        floorHut.position.y = 0.14;
+        floorHut.receiveShadow = true;
+        hut.add(floorHut);
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.2, 0.26), woodMat);
+        backWall.position.set(0, 1.72, -2.95);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+        hut.add(backWall);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.2, 6.2), woodMat);
+        leftWall.position.set(-3.45, 1.72, 0);
+        leftWall.castShadow = true;
+        hut.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.26, 3.2, 6.2), woodMat);
+        rightWall.position.set(3.45, 1.72, 0);
+        rightWall.castShadow = true;
+        hut.add(rightWall);
+
+        const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.2, 0.26), woodMat);
+        frontLeft.position.set(-2.2, 1.72, 2.95);
+        frontLeft.castShadow = true;
+        hut.add(frontLeft);
+
+        const frontRight = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.2, 0.26), woodMat);
+        frontRight.position.set(2.2, 1.72, 2.95);
+        frontRight.castShadow = true;
+        hut.add(frontRight);
+
+        const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.75, 0.26), woodMat);
+        frontHeader.position.set(0, 2.95, 2.95);
+        hut.add(frontHeader);
+
+        const roofHut = new THREE.Mesh(new THREE.BoxGeometry(8.1, 0.28, 7.1), blueRoofMat);
+        roofHut.position.set(0, 3.45, 0.15);
+        roofHut.rotation.x = 0.05;
+        roofHut.castShadow = true;
+        hut.add(roofHut);
+
+        const bed = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 0.52, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.85 })
+        );
+        bed.position.set(-2.1, 0.52, -1.8);
+        hut.add(bed);
+
+        const table = new THREE.Mesh(
+          new THREE.BoxGeometry(1.6, 0.78, 1.0),
+          new THREE.MeshStandardMaterial({ map: woodTex, color: 0xb47b44, roughness: 0.8 })
+        );
+        table.position.set(1.9, 0.65, -1.5);
+        hut.add(table);
+
+        const hutUpgradeGroup = new THREE.Group();
+        const porchDeck = new THREE.Mesh(
+          new THREE.BoxGeometry(7.6, 0.16, 2.2),
+          new THREE.MeshStandardMaterial({ map: woodTex, color: 0x8d6748, roughness: 0.88 })
+        );
+        porchDeck.position.set(0, 0.08, 4.1);
+        porchDeck.visible = false;
+        hutUpgradeGroup.add(porchDeck);
+
+        const solarPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 0.08, 1.4),
+          new THREE.MeshStandardMaterial({ color: 0x1e3a8a, metalness: 0.6, roughness: 0.25 })
+        );
+        solarPanel.position.set(0, 3.66, 0.2);
+        solarPanel.visible = false;
+        hutUpgradeGroup.add(solarPanel);
+        hut.add(hutUpgradeGroup);
+        scene.add(hut);
+
+        applyHutUpgradeFn = function () {
+          porchDeck.visible = hutLevel >= 2;
+          solarPanel.visible = hutLevel >= 3;
+        };
+        applyHutUpgradeFn();
+
+        // Kovanlar (Tekli Havalık ventOpen + Uçan Arılar + Yükleme/İndirme)
+        const fieldHives = [];
+        const hiveWoodTex = createWoodTexture('#947a5d', '#665038');
+        const hiveMat = new THREE.MeshStandardMaterial({ map: hiveWoodTex, roughness: 0.88 });
+        const lidMat = new THREE.MeshStandardMaterial({ color: 0xb0bac6, metalness: 0.45, roughness: 0.42 });
+        const ventTabMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+        const wrapMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.82 });
+        const beeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+        function createHiveMesh(index) {
+          const hg = new THREE.Group();
+          const stand = new THREE.Mesh(
+            new THREE.BoxGeometry(1.02, 0.16, 1.22),
+            new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.95 })
+          );
+          stand.position.y = 0.08;
+          hg.add(stand);
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.84, 1.15), hiveMat);
+          body.position.y = 0.58;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          hg.add(body);
+
+          const wrap = new THREE.Mesh(new THREE.BoxGeometry(0.99, 0.24, 1.19), wrapMat);
+          wrap.position.y = 0.88;
+          hg.add(wrap);
+
+          const lidPivot = new THREE.Group();
+          lidPivot.position.set(0, 1.0, -0.58);
+          const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.08, 1.22), lidMat);
+          lidMesh.position.set(0, 0.04, 0.58);
+          lidMesh.castShadow = true;
+          lidPivot.add(lidMesh);
+
+          const ventBar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.16), ventTabMat);
+          ventBar.position.set(0, 0.09, 0.96);
+          lidPivot.add(ventBar);
+          hg.add(lidPivot);
+
+          const beeOrb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), beeMat);
+          beeOrb.position.set(0, 1.22, 0.2);
+          hg.add(beeOrb);
+
+          return {
+            id: index + 1,
+            group: hg,
+            lidPivot: lidPivot,
+            beeOrb: beeOrb,
+            ventOpen: false,
+            fed: false,
+            onGround: true,
+            baseX: 0,
+            baseZ: 0
+          };
+        }
+
+        function computeHiveSpot(idx) {
+          const col = idx % 6;
+          const row = Math.floor(idx / 6);
+          const x = 4.5 + col * 2.15;
+          const z = -6.0 + row * 4.2;
+          return { x: x, z: z };
+        }
+
+        syncFieldHivesFn = function () {
+          while (fieldHives.length < totalHives) {
+            const idx = fieldHives.length;
+            const item = createHiveMesh(idx);
+            const spot = computeHiveSpot(idx);
+            item.baseX = spot.x;
+            item.baseZ = spot.z;
+            item.group.position.set(spot.x, getTerrainH(spot.x, spot.z), spot.z);
+            scene.add(item.group);
+            fieldHives.push(item);
+          }
+          while (fieldHives.length > totalHives) {
+            const removed = fieldHives.pop();
+            scene.remove(removed.group);
+          }
+          if (selectedHiveId !== null && selectedHiveId > totalHives) {
+            selectedHiveId = null;
+          }
+        };
+        syncFieldHivesFn();
+
+        function findNearestGroundHive(px, pz, maxDist) {
+          let best = null;
+          let bestD = maxDist || 7.5;
+          for (let i = 0; i < fieldHives.length; i++) {
+            const hItem = fieldHives[i];
+            if (!hItem.onGround) continue;
+            const d = Math.hypot(px - hItem.group.position.x, pz - hItem.group.position.z);
+            if (d < bestD) {
+              bestD = d;
+              best = hItem;
+            }
+          }
+          return best;
+        }
+
+        // Şurup varilleri
+        const barrelBlue = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.46, 0.46, 1.18, 18),
+          new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.15 })
+        );
+        barrelBlue.position.set(14.5, getTerrainH(14.5, -3.5) + 0.59, -3.5);
+        barrelBlue.castShadow = true;
+        scene.add(barrelBlue);
+
+        const barrelMetal = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.46, 0.46, 1.18, 18),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.3 })
+        );
+        barrelMetal.position.set(14.5, getTerrainH(14.5, -1.8) + 0.59, -1.8);
+        barrelMetal.castShadow = true;
+        scene.add(barrelMetal);
+
+        // Arıcı Karakteri + Cıda (Smoker)
+        const player = new THREE.Group();
+        const suitMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.9, 0.4), suitMat);
+        torso.position.y = 1.22;
+        torso.castShadow = true;
+        player.add(torso);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), suitMat);
+        head.position.y = 1.92;
+        player.add(head);
+
+        const veil = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.34, 0.32, 12),
+          new THREE.MeshStandardMaterial({ color: 0x111827, transparent: true, opacity: 0.72 })
+        );
+        veil.position.y = 1.76;
+        player.add(veil);
+
+        const legGeo = new THREE.BoxGeometry(0.24, 0.78, 0.28);
+        const bootGeo = new THREE.BoxGeometry(0.26, 0.18, 0.38);
+
+        const legL = new THREE.Group();
+        legL.position.set(-0.18, 0.78, 0);
+        const legLMesh = new THREE.Mesh(legGeo, suitMat);
+        legLMesh.position.y = -0.39;
+        legLMesh.castShadow = true;
+        legL.add(legLMesh);
+        const bootL = new THREE.Mesh(bootGeo, bootMat);
+        bootL.position.set(0, -0.72, 0.05);
+        legL.add(bootL);
+        player.add(legL);
+
+        const legR = new THREE.Group();
+        legR.position.set(0.18, 0.78, 0);
+        const legRMesh = new THREE.Mesh(legGeo, suitMat);
+        legRMesh.position.y = -0.39;
+        legRMesh.castShadow = true;
+        legR.add(legRMesh);
+        const bootR = new THREE.Mesh(bootGeo, bootMat);
+        bootR.position.set(0, -0.72, 0.05);
+        legR.add(bootR);
+        player.add(legR);
+
+        const armGeo = new THREE.BoxGeometry(0.18, 0.68, 0.2);
+        const armL = new THREE.Mesh(armGeo, suitMat);
+        armL.position.set(-0.44, 1.32, 0);
+        armL.castShadow = true;
+        player.add(armL);
+
+        const cidaGroup = new THREE.Group();
+        const cidaCan = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.11, 0.26, 12),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.28 })
+        );
+        const cidaNozzle = new THREE.Mesh(
+          new THREE.ConeGeometry(0.09, 0.14, 12),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.72, roughness: 0.32 })
+        );
+        cidaNozzle.position.y = 0.19;
+        const cidaEmber = new THREE.Mesh(
+          new THREE.SphereGeometry(0.04, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xf97316 })
+        );
+        cidaEmber.position.set(0, 0.25, 0.04);
+        cidaEmber.visible = false;
+        cidaGroup.add(cidaCan, cidaNozzle, cidaEmber);
+        cidaGroup.position.set(0.45, 1.15, 0.25);
+        player.add(cidaGroup);
+
+        player.userData = { legL: legL, legR: legR, armL: armL, cidaEmber: cidaEmber, walkPhase: 0 };
+        player.position.set(initPX, getTerrainH(initPX, initPZ), initPZ);
+        scene.add(player);
+
+        // 5 Garaj Aracı (2 Tek Kabin, 2 Çift Kabin, 1 Cıngan Kasa Transit Minibüs) + Düz Gövde + 360° Tekerlekler
+        const truck = new THREE.Group();
+        const truckVisualRoot = new THREE.Group();
+        truck.add(truckVisualRoot);
+
+        let truckCargoGroup = new THREE.Group();
+        const wheelNodes = [];
+        const frontWheels = [];
+
+        const grilleTex = createGrilleTexture();
+        const plateTex = createPlateTexture('60 AR 2012');
+
+        function buildWheelAssembly(radius) {
+          const wg = new THREE.Group();
+          const tireGeo = new THREE.CylinderGeometry(radius, radius, 0.28, 32);
+          tireGeo.rotateZ(Math.PI / 2);
+          const tireMat = new THREE.MeshStandardMaterial({ color: 0x16191f, roughness: 0.9, metalness: 0.06 });
+          const tire = new THREE.Mesh(tireGeo, tireMat);
+          tire.castShadow = true;
+          tire.receiveShadow = true;
+
+          const treadGeo = new THREE.TorusGeometry(radius - 0.01, 0.025, 8, 32);
+          treadGeo.rotateY(Math.PI / 2);
+          const treadMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.94 });
+          const t1 = new THREE.Mesh(treadGeo, treadMat);
+          t1.position.x = -0.08;
+          const t2 = new THREE.Mesh(treadGeo, treadMat);
+          t2.position.x = 0.08;
+
+          const disc = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 0.56, radius * 0.56, 0.285, 20).rotateZ(Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.35 })
+          );
+          const caliper = new THREE.Mesh(
+            new THREE.BoxGeometry(0.11, 0.14, 0.12),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 })
+          );
+          caliper.position.set(0.11, 0.05, radius * 0.36);
+
+          const rim = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 0.52, radius * 0.52, 0.295, 24).rotateZ(Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.55, roughness: 0.28 })
+          );
+          const hub = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.305, 16).rotateZ(Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })
+          );
+
+          wg.add(tire, t1, t2, disc, caliper, rim, hub);
+          return wg;
+        }
+
+        function rebuildTruckModel() {
+          while (truckVisualRoot.children.length) {
+            truckVisualRoot.remove(truckVisualRoot.children[0]);
+          }
+          wheelNodes.length = 0;
+          frontWheels.length = 0;
+
+          const spec = VEHICLE_SPECS[currentVehicleId] || VEHICLE_SPECS.transit_2012_tek;
+          const rW = spec.wheelRadius || 0.46;
+          const isDouble = spec.cabinType === 'double';
+          const isCingan = spec.bedType === 'cingan';
+
+          const whitePaint = new THREE.MeshPhysicalMaterial({
+            color: 0xf8fafc,
+            roughness: 0.22,
+            metalness: 0.08,
+            clearcoat: 0.85,
+            clearcoatRoughness: 0.12
+          });
+          const darkBumperMat = new THREE.MeshStandardMaterial({ color: 0x1f242c, roughness: 0.78, metalness: 0.2 });
+          const cabInteriorMat = new THREE.MeshStandardMaterial({ color: 0x28303d, roughness: 0.84 });
+          const seatMat = new THREE.MeshStandardMaterial({ color: 0x3b4351, roughness: 0.88 });
+          const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xdbeafe,
+            transparent: true,
+            opacity: 0.25,
+            roughness: 0.08,
+            side: THREE.DoubleSide
+          });
+
+          // Düz şasi ve sade gövde
+          const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.22, 5.4), darkBumperMat);
+          chassis.position.set(0, rW + 0.18, 0.05);
+          chassis.castShadow = true;
+          truckVisualRoot.add(chassis);
+
+          const cabLen = isDouble ? 2.46 : 1.82;
+          const cabCenterZ = isDouble ? 1.05 : 1.24;
+          const cabFloorY = rW + 0.3;
+
+          const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.14, cabLen), cabInteriorMat);
+          cabFloor.position.set(0, cabFloorY, cabCenterZ);
+          truckVisualRoot.add(cabFloor);
+
+          const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.14, cabLen - 0.06), whitePaint);
+          cabRoof.position.set(0, cabFloorY + 1.54, cabCenterZ - 0.04);
+          cabRoof.castShadow = true;
+          truckVisualRoot.add(cabRoof);
+
+          // Tavan sinyalleri
+          [-0.78, 0.78].forEach(function (lx) {
+            const beacon = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, 0.06, 0.1),
+              new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.5 })
+            );
+            beacon.position.set(lx, cabFloorY + 1.63, cabCenterZ + cabLen * 0.44);
+            truckVisualRoot.add(beacon);
+          });
+
+          const backZ = cabCenterZ - cabLen * 0.5;
+          const cabBackLower = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.88, 0.14), whitePaint);
+          cabBackLower.position.set(0, cabFloorY + 0.44, backZ);
+          cabBackLower.castShadow = true;
+          truckVisualRoot.add(cabBackLower);
+
+          const cabBackSideL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.12), whitePaint);
+          cabBackSideL.position.set(-0.8, cabFloorY + 1.22, backZ);
+          const cabBackSideR = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.12), whitePaint);
+          cabBackSideR.position.set(0.8, cabFloorY + 1.22, backZ);
+          const cabBackTop = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.14, 0.12), whitePaint);
+          cabBackTop.position.set(0, cabFloorY + 1.48, backZ);
+          const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.56, 0.04), glassMat);
+          rearGlass.position.set(0, cabFloorY + 1.18, backZ);
+          truckVisualRoot.add(cabBackSideL, cabBackSideR, cabBackTop, rearGlass);
+
+          // Yan kapılar + çizgisi
+          const doorLowerL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.84, cabLen - 0.12), whitePaint);
+          doorLowerL.position.set(-1.0, cabFloorY + 0.42, cabCenterZ);
+          doorLowerL.castShadow = true;
+          const doorLowerR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.84, cabLen - 0.12), whitePaint);
+          doorLowerR.position.set(1.0, cabFloorY + 0.42, cabCenterZ);
+          doorLowerR.castShadow = true;
+          truckVisualRoot.add(doorLowerL, doorLowerR);
+
+          // Sütunlar ve camlar
+          const frontZ = cabCenterZ + cabLen * 0.5;
+          [-0.95, 0.95].forEach(function (px) {
+            const pF = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.11), whitePaint);
+            pF.position.set(px, cabFloorY + 1.2, frontZ);
+            pF.rotation.x = -0.24;
+            const pR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.11), whitePaint);
+            pR.position.set(px, cabFloorY + 1.2, backZ + 0.06);
+            truckVisualRoot.add(pF, pR);
+          });
+
+          const wind = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.68, 0.04), glassMat);
+          wind.position.set(0, cabFloorY + 1.18, frontZ - 0.02);
+          wind.rotation.x = -0.24;
+          truckVisualRoot.add(wind);
+
+          const sideWinL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, cabLen - 0.26), glassMat);
+          sideWinL.position.set(-0.95, cabFloorY + 1.18, cabCenterZ);
+          const sideWinR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.62, cabLen - 0.26), glassMat);
+          sideWinR.position.set(0.95, cabFloorY + 1.18, cabCenterZ);
+          truckVisualRoot.add(sideWinL, sideWinR);
+
+          // 2012 Transit ön burun, panjur, plaka ve farlar
+          const hood = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.44, 0.92), whitePaint);
+          hood.position.set(0, cabFloorY + 0.56, 2.52);
+          hood.rotation.x = 0.12;
+          hood.castShadow = true;
+          truckVisualRoot.add(hood);
+
+          const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.36, 0.36), darkBumperMat);
+          frontBumper.position.set(0, rW + 0.28, 2.9);
+          frontBumper.castShadow = true;
+          truckVisualRoot.add(frontBumper);
+
+          const grilleMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(1.28, 0.32, 0.08),
+            new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.6 })
+          );
+          grilleMesh.position.set(0, cabFloorY + 0.36, 2.98);
+          truckVisualRoot.add(grilleMesh);
+
+          const frontPlate = new THREE.Mesh(
+            new THREE.BoxGeometry(0.56, 0.15, 0.05),
+            new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.4 })
+          );
+          frontPlate.position.set(0, rW + 0.28, 3.09);
+          truckVisualRoot.add(frontPlate);
+
+          const hlMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: 0xfef08a,
+            emissiveIntensity: 0.72
+          });
+          [-0.86, 0.86].forEach(function (hx) {
+            const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.28, 0.1), hlMat);
+            hl.position.set(hx, cabFloorY + 0.34, 2.95);
+            truckVisualRoot.add(hl);
+          });
+
+          // Yan aynalar
+          [-1.24, 1.24].forEach(function (mx) {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), darkBumperMat);
+            arm.position.set(mx > 0 ? 1.1 : -1.1, cabFloorY + 0.94, frontZ - 0.06);
+            const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, 0.14), darkBumperMat);
+            mirror.position.set(mx, cabFloorY + 0.94, frontZ - 0.06);
+            mirror.castShadow = true;
+            truckVisualRoot.add(arm, mirror);
+          });
+
+          // İç kabin detayları (koltuklar, konsol, direksiyon)
+          const dash = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.36, 0.52), cabInteriorMat);
+          dash.position.set(0, cabFloorY + 0.28, 1.82);
+          truckVisualRoot.add(dash);
+
+          [-0.48, 0.45].forEach(function (sx) {
+            const sb = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.15, 0.52), seatMat);
+            sb.position.set(sx, cabFloorY + 0.18, 1.15);
+            const sk = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.64, 0.15), seatMat);
+            sk.position.set(sx, cabFloorY + 0.52, 0.92);
+            sk.rotation.x = -0.12;
+            truckVisualRoot.add(sb, sk);
+          });
+
+          // Kasa veya Cıngan Kasa
+          const bedLen = isDouble ? 2.65 : 3.55;
+          const bedCenterZ = isDouble ? -1.45 : -1.48;
+          const bedY = rW + 0.34;
+
+          const bedFloor = new THREE.Mesh(
+            new THREE.BoxGeometry(2.34, 0.16, bedLen),
+            new THREE.MeshStandardMaterial({ map: woodTex, color: 0x64748b, roughness: 0.84 })
+          );
+          bedFloor.position.set(0, bedY, bedCenterZ);
+          bedFloor.castShadow = true;
+          bedFloor.receiveShadow = true;
+          truckVisualRoot.add(bedFloor);
+
+          const railL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.56, bedLen), whitePaint);
+          railL.position.set(-1.12, bedY + 0.36, bedCenterZ);
+          railL.castShadow = true;
+          const railR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.56, bedLen), whitePaint);
+          railR.position.set(1.12, bedY + 0.36, bedCenterZ);
+          railR.castShadow = true;
+          const railB = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.56, 0.11), whitePaint);
+          railB.position.set(0, bedY + 0.36, bedCenterZ - bedLen * 0.5);
+          railB.castShadow = true;
+          truckVisualRoot.add(railL, railR, railB);
+
+          if (isCingan) {
+            const cinganMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72 });
+            const cinganFrame = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.4 });
+            const topCover = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.12, bedLen), cinganMat);
+            topCover.position.set(0, bedY + 1.24, bedCenterZ);
+            topCover.castShadow = true;
+            const sideCL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, bedLen - 0.1), cinganMat);
+            sideCL.position.set(-1.12, bedY + 0.88, bedCenterZ);
+            const sideCR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, bedLen - 0.1), cinganMat);
+            sideCR.position.set(1.12, bedY + 0.88, bedCenterZ);
+            const backC = new THREE.Mesh(new THREE.BoxGeometry(2.32, 1.22, 0.1), cinganMat);
+            backC.position.set(0, bedY + 0.62, bedCenterZ - bedLen * 0.5 + 0.04);
+            truckVisualRoot.add(topCover, sideCL, sideCR, backC);
+
+            [-1.5, 0, 1.5].forEach(function (pz) {
+              if (Math.abs(pz) <= bedLen * 0.48) {
+                const postL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.08), cinganFrame);
+                postL.position.set(-1.12, bedY + 0.9, bedCenterZ + pz);
+                const postR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.08), cinganFrame);
+                postR.position.set(1.12, bedY + 0.9, bedCenterZ + pz);
+                truckVisualRoot.add(postL, postR);
+              }
+            });
+          }
+
+          truckCargoGroup = new THREE.Group();
+          truckCargoGroup.position.set(0, bedY + 0.08, bedCenterZ);
+          truckVisualRoot.add(truckCargoGroup);
+
+          // 4 Yuvarlak Tekerlek (Merkezi y = rW -> zemine tam basar)
+          const wheelCoords = [
+            [-1.06, rW, 1.85],
+            [1.06, rW, 1.85],
+            [-1.06, rW, -1.85],
+            [1.06, rW, -1.85]
+          ];
+          wheelCoords.forEach(function (wc, idx) {
+            const wObj = buildWheelAssembly(rW);
+            wObj.position.set(wc[0], wc[1], wc[2]);
+            truckVisualRoot.add(wObj);
+            wheelNodes.push({ mesh: wObj, localX: wc[0], localZ: wc[2], radius: rW, isFront: idx < 2 });
+            if (idx < 2) frontWheels.push(wObj);
+          });
+        }
+
+        rebuildTruckModelFn = rebuildTruckModel;
+        rebuildTruckModel();
+
+        truck.position.set(initTX, getTerrainH(initTX, initTZ), initTZ);
+        scene.add(truck);
+
+        // Tekerlek altı zemin yüksekliği hizalama
+        function updateTruckGroundContact() {
+          const spec = VEHICLE_SPECS[currentVehicleId] || VEHICLE_SPECS.transit_2012_tek;
+          const rW = spec.wheelRadius || 0.46;
+          const cosR = Math.cos(truck.rotation.y);
+          const sinR = Math.sin(truck.rotation.y);
+
+          function sampleLocal(lx, lz) {
+            const wx = truck.position.x + lx * cosR + lz * sinR;
+            const wz = truck.position.z - lx * sinR + lz * cosR;
+            return getTerrainH(wx, wz);
+          }
+
+          const hFL = sampleLocal(-1.06, 1.85);
+          const hFR = sampleLocal(1.06, 1.85);
+          const hRL = sampleLocal(-1.06, -1.85);
+          const hRR = sampleLocal(1.06, -1.85);
+
+          const hFrontAvg = (hFL + hFR) * 0.5;
+          const hRearAvg = (hRL + hRR) * 0.5;
+          const hLeftAvg = (hFL + hRL) * 0.5;
+          const hRightAvg = (hFR + hRR) * 0.5;
+
+          const baseH = getTerrainH(truck.position.x, truck.position.z);
+          const pitch = Math.atan2(hFrontAvg - hRearAvg, 3.7);
+          const roll = Math.atan2(hLeftAvg - hRightAvg, 2.12);
+
+          truckVisualRoot.position.y = (hFrontAvg + hRearAvg) * 0.5 - baseH;
+          truckVisualRoot.rotation.x = -pitch * 0.65;
+          truckVisualRoot.rotation.z = roll * 0.65;
+
+          for (let i = 0; i < wheelNodes.length; i++) {
+            const wn = wheelNodes[i];
+            const wGround = sampleLocal(wn.localX, wn.localZ);
+            wn.mesh.position.y = (wGround - baseH - truckVisualRoot.position.y) + wn.radius;
+          }
+        }
+        updateTruckGroundContact();
+
+        // Duman & Yağmur Parçacıkları
+        const smokePuffs = [];
+        function spawnSmokeAt(wx, wy, wz, scale) {
+          const puff = new THREE.Mesh(
+            new THREE.SphereGeometry(0.18 * (scale || 1), 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.82 })
+          );
+          puff.position.set(wx, wy, wz);
+          scene.add(puff);
+          smokePuffs.push({ m: puff, life: 1.0 });
+        }
+
+        const rainGeo = new THREE.BufferGeometry();
+        const rArr = new Float32Array(450 * 3);
+        for (let i = 0; i < 450; i++) {
+          rArr[i * 3] = (Math.random() - 0.5) * 90;
+          rArr[i * 3 + 1] = Math.random() * 28;
+          rArr[i * 3 + 2] = (Math.random() - 0.5) * 90;
+        }
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rArr, 3));
+        const rainParticles = new THREE.Points(
+          rainGeo,
+          new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.16 })
+        );
+        rainParticles.visible = false;
+        scene.add(rainParticles);
+
+        // Kasadaki Kovan Görselleri
+        function rebuildCargoVisuals() {
+          while (truckCargoGroup.children.length) {
+            truckCargoGroup.remove(truckCargoGroup.children[0]);
+          }
+          const cMat = new THREE.MeshStandardMaterial({ map: hiveWoodTex, roughness: 0.86 });
+          const lidM = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.35 });
+          const perLayer = 20;
+          const cols = 2;
+          const boxW = 0.86;
+          const boxH = 0.44;
+          const boxD = 0.3;
+
+          for (let i = 0; i < loadedCount; i++) {
+            const layer = Math.floor(i / perLayer);
+            const rem = i % perLayer;
+            const col = rem % cols;
+            const row = Math.floor(rem / cols);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), cMat);
+            box.position.set(
+              col === 0 ? -0.52 : 0.52,
+              boxH * 0.5 + layer * (boxH + 0.04),
+              -1.15 + row * (boxD + 0.02)
+            );
+            box.castShadow = true;
+            const lid = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.03, 0.05, boxD + 0.03), lidM);
+            lid.position.y = boxH * 0.5 + 0.025;
+            box.add(lid);
+            truckCargoGroup.add(box);
+          }
+        }
+
+        // Harita Canvas Çizimi
+        function drawMapCanvas() {
+          const mCv = document.getElementById('mapCanvas');
+          if (!mCv) return;
+          const ctx = mCv.getContext('2d');
+          const w = mCv.width;
+          const h = mCv.height;
+
+          ctx.fillStyle = '#4f683c';
+          ctx.fillRect(0, 0, w, h);
+
+          function toMapX(wx) { return ((wx + 260) / 520) * w; }
+          function toMapY(wz) { return ((wz + 260) / 520) * h; }
+
+          ctx.fillStyle = 'rgba(138, 124, 90, 0.52)';
+          ctx.fillRect(toMapX(8), toMapY(-88), 76, 108);
+          ctx.fillRect(toMapX(10), toMapY(26), 88, 98);
+          ctx.fillRect(toMapX(-104), toMapY(-112), 68, 86);
+
+          ctx.fillStyle = 'rgba(124, 91, 73, 0.56)';
+          ctx.beginPath();
+          ctx.ellipse(toMapX(6), toMapY(-24), 22, 18, 0, 0, Math.PI * 2);
+          ctx.ellipse(toMapX(-4), toMapY(34), 20, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Kuzey Çekerek Irmağı
+          ctx.strokeStyle = 'rgba(43, 108, 176, 0.88)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          for (let wx = -140; wx <= 120; wx += 14) {
+            const mx = toMapX(wx);
+            const my = toMapY(getNorthCekerekZ(wx));
+            if (wx === -140) ctx.moveTo(mx, my);
+            else ctx.lineTo(mx, my);
+          }
+          ctx.stroke();
+
+          // Kuzey köy sokakları ve evleri
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+          ctx.lineWidth = 2;
+          [-116, -138, -160, -182, -202].forEach(function (sz) {
+            ctx.beginPath();
+            ctx.moveTo(toMapX(-52), toMapY(sz));
+            ctx.lineTo(toMapX(22), toMapY(sz));
+            ctx.stroke();
+          });
+          [-44, -24, -4, 14].forEach(function (sx) {
+            ctx.beginPath();
+            ctx.moveTo(toMapX(sx), toMapY(-114));
+            ctx.lineTo(toMapX(sx), toMapY(-204));
+            ctx.stroke();
+          });
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+          villageSpots.forEach(function (sp) {
+            ctx.fillRect(toMapX(sp[0]) - 2.5, toMapY(sp[1]) - 2, 5, 4);
+          });
+
+          // Petrol Ofisi
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.arc(toMapX(poX), toMapY(poZ), 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Kuzey D850 & çapraz yol
+          ctx.strokeStyle = 'rgba(75, 82, 90, 0.92)';
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          for (let wz = -246; wz <= -112; wz += 8) {
+            const mx = toMapX(getNorthD850CenterX(wz));
+            const my = toMapY(wz);
+            if (wz === -246) ctx.moveTo(mx, my);
+            else ctx.lineTo(mx, my);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(214, 194, 165, 0.85)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let wz = -242; wz <= -120; wz += 8) {
+            const dx = getNorthDiagonalRoadX(wz);
+            if (dx !== null) {
+              const mx = toMapX(dx);
+              const my = toMapY(wz);
+              if (wz === -242) ctx.moveTo(mx, my);
+              else ctx.lineTo(mx, my);
+            }
+          }
+          ctx.stroke();
+
+          // Güney D850, rampa ve kavşak
+          ctx.strokeStyle = 'rgba(75, 82, 90, 0.92)';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          for (let wz = 112; wz <= 246; wz += 8) {
+            const mx = toMapX(getSouthD850CenterX(wz));
+            const my = toMapY(wz);
+            if (wz === 112) ctx.moveTo(mx, my);
+            else ctx.lineTo(mx, my);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(214, 194, 165, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let wz = 128; wz <= 244; wz += 8) {
+            const cx = getSouthConnectorRoadX(wz);
+            if (cx !== null) {
+              const mx = toMapX(cx);
+              const my = toMapY(wz);
+              if (wz === 128) ctx.moveTo(mx, my);
+              else ctx.lineTo(mx, my);
+            }
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(toMapX(roundX), toMapY(roundZ), 6, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Ana yayla yolu
+          ctx.strokeStyle = 'rgba(226, 206, 174, 0.9)';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          for (let wz = -245; wz <= 245; wz += 8) {
+            const mx = toMapX(getMainRoadCenterX(wz));
+            const my = toMapY(wz);
+            if (wz === -245) ctx.moveTo(mx, my);
+            else ctx.lineTo(mx, my);
+          }
+          ctx.stroke();
+
+          // Mavi çatılı baraka
+          ctx.fillStyle = '#3b82f6';
+          ctx.fillRect(toMapX(hutX) - 4, toMapY(hutZ) - 4, 8, 8);
+
+          // Kovanlar
+          ctx.fillStyle = '#facc15';
+          fieldHives.forEach(function (hItem) {
+            if (!hItem.onGround) return;
+            ctx.fillRect(toMapX(hItem.group.position.x) - 1.5, toMapY(hItem.group.position.z) - 1.5, 3, 3);
+          });
+
+          // Araç
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath();
+          ctx.arc(toMapX(truck.position.x), toMapY(truck.position.z), 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Oyuncu
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.arc(toMapX(player.position.x), toMapY(player.position.z), 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawMapFn = drawMapCanvas;
+
+        function updateHUD() {
+          const spec = VEHICLE_SPECS[currentVehicleId] || VEHICLE_SPECS.transit_2012_tek;
+          const openVents = fieldHives.filter(function (hItem) { return hItem.onGround && hItem.ventOpen; }).length;
+          const activeHivesCount = fieldHives.filter(function (hItem) { return hItem.onGround; }).length;
+
+          if (syrupText) syrupText.textContent = hasSyrup ? 'DOLU' : 'BOŞ';
+          if (cargoText) cargoText.textContent = loadedCount + '/' + spec.maxCargo;
+          if (fedText) fedText.textContent = fedCount + '/' + activeHivesCount;
+          if (smokerText) smokerText.textContent = smokerActive ? 'Açık' : 'Kapalı';
+          if (ventCountText) ventCountText.textContent = openVents + '/' + activeHivesCount;
+          if (selectedHiveText) selectedHiveText.textContent = selectedHiveId ? ('#' + selectedHiveId) : 'Yok';
+          if (hungerVal) hungerVal.textContent = Math.round(hunger) + '%';
+          if (hungerBar) hungerBar.style.width = hunger + '%';
+          if (energyVal) energyVal.textContent = Math.round(energy) + '%';
+          if (energyBar) energyBar.style.width = energy + '%';
+
+          if (modeBadge) modeBadge.textContent = inVehicle ? spec.name.split(' ')[0].toUpperCase() : 'ARICI';
+          if (footControls) footControls.style.display = inVehicle ? 'none' : 'block';
+          if (driveControls) driveControls.style.display = inVehicle ? 'block' : 'none';
+
+          if (btnSmoke) {
+            btnSmoke.textContent = smokerActive ? '🔥 Cıda Söndür' : '🔥 Cıda Yak';
+            btnSmoke.classList.toggle('active', smokerActive);
+          }
+          if (player.userData && player.userData.cidaEmber) {
+            player.userData.cidaEmber.visible = smokerActive;
+          }
+          if (btnExitInspect) {
+            btnExitInspect.style.display = (!inVehicle && inspectingHiveId !== null) ? 'block' : 'none';
+          }
+
+          const distHut = Math.hypot(player.position.x - hutX, player.position.z - hutZ);
+          const nearHut = !inVehicle && distHut < 5.6;
+          if (btnEat) btnEat.style.display = nearHut ? 'block' : 'none';
+          if (btnSleep) btnSleep.style.display = nearHut ? 'block' : 'none';
+
+          updateMoneyUI();
+          updateQuestHUD();
+        }
+        syncHudFn = updateHUD;
+
+        function applyWeather() {
+          const mode = weatherModes[weatherCycleIdx % weatherModes.length];
+          if (mode === 'rainy') {
+            scene.background = new THREE.Color(0x5b7083);
+            scene.fog = new THREE.FogExp2(0x5b7083, 0.0045);
+            sunLight.intensity = 0.55;
+            hemiLight.intensity = 0.68;
+            rainParticles.visible = true;
+            if (weatherBtn) weatherBtn.textContent = '🌧️ Yağmurlu';
+          } else if (mode === 'foggy') {
+            scene.background = new THREE.Color(0x9fb2bf);
+            scene.fog = new THREE.FogExp2(0x9fb2bf, 0.011);
+            sunLight.intensity = 0.72;
+            hemiLight.intensity = 0.82;
+            rainParticles.visible = false;
+            if (weatherBtn) weatherBtn.textContent = '🌫️ Sisli';
+          } else {
+            scene.background = skyTex;
+            scene.fog = new THREE.FogExp2(0xc3d9e6, 0.0034);
+            sunLight.intensity = 1.32;
+            hemiLight.intensity = 0.94;
+            rainParticles.visible = false;
+            if (weatherBtn) weatherBtn.textContent = '☀️ Güneşli';
+          }
+        }
+
+        function saveGame() {
+          const data = {
+            px: player.position.x,
+            pz: player.position.z,
+            tx: truck.position.x,
+            tz: truck.position.z,
+            ty: truck.rotation.y,
+            money: money,
+            totalHives: totalHives,
+            hutLevel: hutLevel,
+            currentVehicleId: currentVehicleId,
+            ownedVehicles: ownedVehicles,
+            hunger: hunger,
+            energy: energy,
+            hasSyrup: hasSyrup,
+            fedCount: fedCount,
+            loadedCount: loadedCount,
+            smokerActive: smokerActive,
+            weatherCycleIdx: weatherCycleIdx,
+            ventsState: fieldHives.map(function (hItem) { return { open: hItem.ventOpen, ground: hItem.onGround }; }),
+            quests: quests.map(function (q) { return { id: q.id, progress: q.progress, claimed: q.claimed }; })
+          };
+          try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+            showToast('Oyun kaydedildi!');
+          } catch (e) {
+            showToast('Kayıt yapılamadı');
+          }
+        }
+
+        function loadSave() {
+          try {
+            const raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) {
+              showToast('Henüz kayıt yok');
+              return;
+            }
+            const d = JSON.parse(raw);
+            if (typeof d.money === 'number') money = d.money;
+            if (typeof d.totalHives === 'number') totalHives = Math.max(12, Math.min(120, d.totalHives));
+            if (typeof d.hutLevel === 'number') hutLevel = Math.max(1, Math.min(3, d.hutLevel));
+            if (d.currentVehicleId && VEHICLE_SPECS[d.currentVehicleId]) {
+              currentVehicleId = d.currentVehicleId;
+            }
+            if (d.ownedVehicles) {
+              Object.keys(d.ownedVehicles).forEach(function (k) {
+                if (k in ownedVehicles) ownedVehicles[k] = !!d.ownedVehicles[k];
+              });
+            }
+            syncFieldHivesFn();
+            rebuildTruckModel();
+            applyHutUpgradeFn();
+
+            const px = typeof d.px === 'number' ? d.px : initPX;
+            const pz = typeof d.pz === 'number' ? d.pz : initPZ;
+            const tx = typeof d.tx === 'number' ? d.tx : initTX;
+            const tz = typeof d.tz === 'number' ? d.tz : initTZ;
+            player.position.set(px, getTerrainH(px, pz), pz);
+            truck.position.set(tx, getTerrainH(tx, tz), tz);
+            truck.rotation.y = d.ty || 0;
+            updateTruckGroundContact();
+
+            hunger = d.hunger ?? 100;
+            energy = d.energy ?? 100;
+            hasSyrup = !!d.hasSyrup;
+            fedCount = d.fedCount || 0;
+            loadedCount = d.loadedCount || 0;
+            smokerActive = !!d.smokerActive;
+            weatherCycleIdx = d.weatherCycleIdx || 0;
+
+            if (Array.isArray(d.ventsState)) {
+              for (let i = 0; i < fieldHives.length && i < d.ventsState.length; i++) {
+                fieldHives[i].ventOpen = !!d.ventsState[i].open;
+                fieldHives[i].onGround = d.ventsState[i].ground !== false;
+                fieldHives[i].group.visible = fieldHives[i].onGround;
+              }
+            }
+            if (Array.isArray(d.quests)) {
+              d.quests.forEach(function (savedQ) {
+                const targetQ = quests.find(function (item) { return item.id === savedQ.id; });
+                if (targetQ) {
+                  targetQ.progress = savedQ.progress || 0;
+                  targetQ.claimed = !!savedQ.claimed;
+                }
+              });
+            }
+
+            rebuildCargoVisuals();
+            applyWeather();
+            updateHUD();
+            showToast('Kayıt yüklendi');
+          } catch (e) {
+            showToast('Kayıt okunamadı');
+          }
+        }
+
+        // Çok Oyunculu Oda
+        function updatePeerUI() {
+          const count = Object.keys(remotePlayers).length;
+          if (peerCountText) peerCountText.textContent = String(count);
+          if (activeRoomCode) {
+            if (roomBadge) {
+              roomBadge.textContent = 'Oda: ' + activeRoomCode + ' (' + (count + 1) + ')';
+              roomBadge.classList.add('mpActive');
+            }
+            if (roomStatusBox) {
+              roomStatusBox.innerHTML = 'Durum: <b>Bağlı (' + activeRoomCode + ')</b> • Arkadaş/Oyuncu: <b>' + count + '</b>';
+            }
+          } else {
+            if (roomBadge) {
+              roomBadge.textContent = 'Tek Kişi';
+              roomBadge.classList.remove('mpActive');
+            }
+            if (roomStatusBox) {
+              roomStatusBox.innerHTML = 'Durum: <b>Bağlı Değil (Tek Kişi)</b> • Arkadaş/Oyuncu: <b>0</b>';
+            }
+          }
+        }
+
+        function clearRemotePlayers() {
+          Object.keys(remotePlayers).forEach(function (id) {
+            scene.remove(remotePlayers[id].mesh);
+            delete remotePlayers[id];
+          });
+          updatePeerUI();
+        }
+
+        function joinRoom(rawCode) {
+          const code = (rawCode || 'ARICI2').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+          if (!code) { showToast('Geçerli bir oda kodu gir'); return; }
+          if (typeof BroadcastChannel === 'undefined') { showToast('BroadcastChannel desteklenmiyor'); return; }
+          if (channel) { channel.close(); clearRemotePlayers(); }
+
+          activeRoomCode = code;
+          channel = new BroadcastChannel('aricilik_tokat_room_' + code);
+          updatePeerUI();
+          showToast('Odaya bağlanıldı: ' + code);
+
+          channel.onmessage = function (ev) {
+            const msg = ev.data;
+            if (!msg || msg.id === myId) return;
+            if (msg.type === 'leave') {
+              if (remotePlayers[msg.id]) {
+                scene.remove(remotePlayers[msg.id].mesh);
+                delete remotePlayers[msg.id];
+                updatePeerUI();
+                showToast((msg.name || 'Arkadaş') + ' odadan ayrıldı');
+              }
+              return;
+            }
+            let entry = remotePlayers[msg.id];
+            if (!entry) {
+              const rpGroup = new THREE.Group();
+              const rpMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.7 });
+              const rpTorso = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.9, 0.4), rpMat);
+              rpTorso.position.y = 1.22;
+              rpGroup.add(rpTorso);
+              const rpHead = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), rpMat);
+              rpHead.position.y = 1.92;
+              rpGroup.add(rpHead);
+              scene.add(rpGroup);
+              entry = { mesh: rpGroup, name: msg.name || 'Arıcı 2', lastSeen: performance.now() };
+              remotePlayers[msg.id] = entry;
+              updatePeerUI();
+              showToast((msg.name || 'Arıcı 2') + ' odaya katıldı!');
+            }
+            entry.name = msg.name || entry.name;
+            entry.lastSeen = performance.now();
+            entry.mesh.visible = !msg.inVehicle;
+            entry.mesh.position.set(msg.x, msg.y, msg.z);
+            entry.mesh.rotation.y = msg.ry || 0;
+          };
+        }
+
+        function leaveRoom() {
+          if (channel) {
+            try {
+              channel.postMessage({ type: 'leave', id: myId, name: (playerNameInp.value || 'Arıcı 1').trim() });
+            } catch (e) {}
+            channel.close();
+            channel = null;
+          }
+          activeRoomCode = '';
+          clearRemotePlayers();
+          showToast('Odadan ayrıldın');
+        }
+
+        bindTap(document.getElementById('mpBtn'), function () {
+          updatePeerUI();
+          if (mpModal) mpModal.style.display = 'flex';
+        });
+        bindTap(document.getElementById('btnCloseMp'), function () {
+          if (mpModal) mpModal.style.display = 'none';
+        });
+        bindTap(document.getElementById('btnJoinRoom'), function () {
+          joinRoom(roomCodeInp ? roomCodeInp.value : 'ARICI2');
+          if (mpModal) mpModal.style.display = 'none';
+        });
+        bindTap(document.getElementById('btnLeaveRoom'), leaveRoom);
+        bindTap(document.getElementById('btnLoadSave'), function () {
+          loadSave();
+          if (mpModal) mpModal.style.display = 'none';
+        });
+        bindTap(document.getElementById('btnResetSave'), function () {
+          localStorage.removeItem(SAVE_KEY);
+          showToast('Kayıt sıfırlandı');
+        });
+
+        bindTap(document.getElementById('toggleInfoBtn'), function () {
+          if (!infoPanel) return;
+          infoPanel.style.display = infoPanel.style.display === 'none' ? 'block' : 'none';
+        });
+        bindTap(document.getElementById('saveBtn'), saveGame);
+        bindTap(weatherBtn, function () {
+          weatherCycleIdx = (weatherCycleIdx + 1) % weatherModes.length;
+          applyWeather();
+        });
+        bindTap(camBtn, function () {
+          insideCam = !insideCam;
+          if (camBtn) camBtn.textContent = insideCam ? 'Dış Kamera' : 'İç Kamera';
+          showToast(insideCam ? 'İç kamera aktif' : 'Dış kamera aktif');
+        });
+        bindTap(document.getElementById('zoomInBtn'), function () {
+          camDist = Math.max(4.5, camDist - 1.4);
+        });
+        bindTap(document.getElementById('zoomOutBtn'), function () {
+          camDist = Math.min(20, camDist + 1.4);
+        });
+
+        // Yaya Etkileşimleri
+        bindTap(btnEat, function () {
+          hunger = Math.min(100, hunger + 35);
+          showToast('Karnını doyurdun!');
+          updateHUD();
+        });
+        bindTap(btnSleep, function () {
+          energy = 100;
+          showToast('Dinlendin, enerji %100');
+          updateHUD();
+        });
+
+        // Tek kovan havalığı aç/kapa
+        bindTap(document.getElementById('btnVentSingle'), function () {
+          const nearHive = findNearestGroundHive(player.position.x, player.position.z, 6.5);
+          const targetHive = nearHive || fieldHives.find(function (hItem) { return hItem.id === selectedHiveId && hItem.onGround; }) || fieldHives.find(function (hItem) { return hItem.onGround; });
+          if (!targetHive) { showToast('Yerde aktif kovan yok'); return; }
+          selectedHiveId = targetHive.id;
+          targetHive.ventOpen = !targetHive.ventOpen;
+          if (targetHive.ventOpen) advanceQuest('vent_4', 1);
+          showToast('Kovan #' + targetHive.id + ' havalığı ' + (targetHive.ventOpen ? 'AÇILDI' : 'KAPATILDI'));
+          updateHUD();
+        });
+
+        // Kovana yakın bakış kamerası
+        bindTap(document.getElementById('btnInspectCam'), function () {
+          const nearHive = findNearestGroundHive(player.position.x, player.position.z, 7.5);
+          const targetHive = nearHive || fieldHives.find(function (hItem) { return hItem.id === selectedHiveId && hItem.onGround; }) || fieldHives.find(function (hItem) { return hItem.onGround; });
+          if (!targetHive) { showToast('Yakında kovan bulunamadı'); return; }
+          selectedHiveId = targetHive.id;
+          inspectingHiveId = targetHive.id;
+          showToast('Kovan #' + targetHive.id + ' yakın bakış kamerası');
+          updateHUD();
+        });
+        bindTap(btnExitInspect, function () {
+          inspectingHiveId = null;
+          showToast('Yakın bakıştan çıkıldı');
+          updateHUD();
+        });
+
+        // Bal Sağ
+        bindTap(document.getElementById('btnHarvest'), function () {
+          const nearHive = findNearestGroundHive(player.position.x, player.position.z, 7.5);
+          if (!nearHive) { showToast('Bal sağmak için kovana yaklaş'); return; }
+          selectedHiveId = nearHive.id;
+          const earn = nearHive.fed ? 6500 : 3500;
+          nearHive.fed = false;
+          money += earn;
+          energy = Math.max(0, energy - 4);
+          advanceQuest('harvest_4', 1);
+          showToast('Kovan #' + nearHive.id + '\'den bal sağıldı! +₺' + earn.toLocaleString('tr-TR'));
+          updateHUD();
+        });
+
+        // Kovan Yükle / İndir (60+ kapasite, yerden kaldırma / yere bırakma)
+        bindTap(document.getElementById('btnLoad'), function () {
+          const spec = VEHICLE_SPECS[currentVehicleId] || VEHICLE_SPECS.transit_2012_tek;
+          const distTruck = Math.hypot(player.position.x - truck.position.x, player.position.z - truck.position.z);
+          const nearHive = findNearestGroundHive(player.position.x, player.position.z, 7.5);
+
+          if (nearHive && loadedCount < spec.maxCargo) {
+            nearHive.onGround = false;
+            nearHive.group.visible = false;
+            if (selectedHiveId === nearHive.id) selectedHiveId = null;
+            if (inspectingHiveId === nearHive.id) inspectingHiveId = null;
+            loadedCount++;
+            rebuildCargoVisuals();
+            advanceQuest('load_6', 1);
+            showToast('Kovan #' + nearHive.id + ' yerden alınıp kasaya yüklendi (' + loadedCount + '/' + spec.maxCargo + ')');
+          } else if (distTruck < 8.0 && loadedCount > 0) {
+            const hiddenHive = fieldHives.find(function (hItem) { return !hItem.onGround; });
+            loadedCount--;
+            rebuildCargoVisuals();
+            const dropX = truck.position.x - Math.sin(truck.rotation.y) * 3.8 + (Math.random() - 0.5) * 1.4;
+            const dropZ = truck.position.z - Math.cos(truck.rotation.y) * 3.8 + (Math.random() - 0.5) * 1.4;
+            if (hiddenHive) {
+              hiddenHive.onGround = true;
+              hiddenHive.group.visible = true;
+              hiddenHive.group.position.set(dropX, getTerrainH(dropX, dropZ), dropZ);
+              selectedHiveId = hiddenHive.id;
+            }
+            showToast('Kasadan 1 kovan yere indirildi (' + loadedCount + '/' + spec.maxCargo + ')');
+          } else if (loadedCount >= spec.maxCargo) {
+            showToast('Kasa maksimum kapasitede (' + spec.maxCargo + '/' + spec.maxCargo + ')');
+          } else {
+            showToast('Yüklemek için kovana, indirmek için kasaya yaklaş');
+          }
+          updateHUD();
+        });
+
+        // Cıda Yak / Söndür
+        bindTap(btnSmoke, function () {
+          smokerActive = !smokerActive;
+          if (smokerActive) {
+            advanceQuest('smoke_3', 1);
+            spawnSmokeAt(player.position.x + Math.sin(player.rotation.y) * 0.55, player.position.y + 1.45, player.position.z + Math.cos(player.rotation.y) * 0.55, 1.15);
+            showToast('Cıda yakıldı! Arılar sakinleşiyor');
+          } else {
+            showToast('Cıda söndürüldü');
+          }
+          updateHUD();
+        });
+
+        // Şurup Al / Besle
+        bindTap(document.getElementById('btnSyrup'), function () {
+          const nearBarrel = Math.hypot(player.position.x - 14.5, player.position.z - (-2.6)) < 5.5;
+          const nearHive = findNearestGroundHive(player.position.x, player.position.z, 7.0);
+          if (nearBarrel) {
+            hasSyrup = true;
+            showToast('Varilden şurup dolduruldu!');
+          } else if (hasSyrup && nearHive) {
+            nearHive.fed = true;
+            selectedHiveId = nearHive.id;
+            fedCount++;
+            hasSyrup = false;
+            energy = Math.max(0, energy - 5);
+            hunger = Math.max(0, hunger - 4);
+            advanceQuest('syrup_5', 1);
+            showToast('Kovan #' + nearHive.id + ' şurup ile beslendi!');
+          } else if (hasSyrup) {
+            showToast('Şurup vermek için bir kovanın yanına yaklaş');
+          } else {
+            showToast('Önce sağdaki varilden şurup al!');
+          }
+          updateHUD();
+        });
+
+        // Araca Bin / İn
+        bindTap(document.getElementById('btnVehicle'), function () {
+          const distTruck = Math.hypot(player.position.x - truck.position.x, player.position.z - truck.position.z);
+          if (distTruck < 7.0) {
+            inVehicle = true;
+            inspectingHiveId = null;
+            player.visible = false;
+            updateHUD();
+          } else {
+            showToast('Araca biraz daha yaklaş');
+          }
+        });
+        bindTap(document.getElementById('btnExitCar'), function () {
+          inVehicle = false;
+          player.visible = true;
+          const ex = truck.position.x - 2.3;
+          const ez = truck.position.z;
+          player.position.set(ex, getTerrainH(ex, ez), ez);
+          carSpeed = 0;
+          gear = 'P';
+          turnLeftHeld = false;
+          turnRightHeld = false;
+          updateHUD();
+        });
+
+        // Vites seçimi
+        document.querySelectorAll('.gBtn[data-g]').forEach(function (b) {
+          bindTap(b, function () {
+            gear = b.getAttribute('data-g');
+            document.querySelectorAll('.gBtn[data-g]').forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active');
+          });
+        });
+
+        // ◄ SOL ve SAĞ ► Direksiyon Düğmeleri
+        function bindTurnButton(btn, isLeft) {
+          if (!btn) return;
+          const setHeld = function (val) {
+            if (isLeft) turnLeftHeld = val;
+            else turnRightHeld = val;
+            btn.classList.toggle('pressed', val);
+          };
+          btn.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            setHeld(true);
+          });
+          btn.addEventListener('pointerup', function () { setHeld(false); });
+          btn.addEventListener('pointercancel', function () { setHeld(false); });
+          btn.addEventListener('pointerleave', function () { setHeld(false); });
+        }
+        bindTurnButton(btnTurnLeft, true);
+        bindTurnButton(btnTurnRight, false);
+
+        // Gaz & Fren Pedalları
+        const gasPedal = document.getElementById('gasPedal');
+        const brakePedal = document.getElementById('brakePedal');
+        if (gasPedal) {
+          gasPedal.addEventListener('pointerdown', function () { gasPressed = true; });
+          gasPedal.addEventListener('pointerup', function () { gasPressed = false; });
+          gasPedal.addEventListener('pointercancel', function () { gasPressed = false; });
+          gasPedal.addEventListener('pointerleave', function () { gasPressed = false; });
+        }
+        if (brakePedal) {
+          brakePedal.addEventListener('pointerdown', function () { brakePressed = true; });
+          brakePedal.addEventListener('pointerup', function () { brakePressed = false; });
+          brakePedal.addEventListener('pointercancel', function () { brakePressed = false; });
+          brakePedal.addEventListener('pointerleave', function () { brakePressed = false; });
+        }
+
+        // Sol Joystick
+        const joyZone = document.getElementById('joyZone');
+        const joyKnob = document.getElementById('joyKnob');
+        let joyActive = false;
+        const joyVec = { x: 0, y: 0 };
+
+        if (joyZone) {
+          joyZone.addEventListener('pointerdown', function (e) {
+            e.stopPropagation();
+            joyActive = true;
+            joyZone.setPointerCapture(e.pointerId);
+          });
+          joyZone.addEventListener('pointermove', function (e) {
+            if (!joyActive) return;
+            const r = joyZone.getBoundingClientRect();
+            let dx = e.clientX - (r.left + r.width / 2);
+            let dy = e.clientY - (r.top + r.height / 2);
+            const d = Math.hypot(dx, dy);
+            const maxR = 36;
+            if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+            if (joyKnob) joyKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+            joyVec.x = dx / maxR;
+            joyVec.y = dy / maxR;
+          });
+          joyZone.addEventListener('pointerup', function () {
+            joyActive = false;
+            joyVec.x = 0;
+            joyVec.y = 0;
+            if (joyKnob) joyKnob.style.transform = 'translate(0,0)';
+          });
+        }
+
+        // Kamera Sürükleme
+        let camDrag = false;
+        let prevX = 0;
+        let prevY = 0;
+        const cv = document.getElementById('c');
+        if (cv) {
+          cv.addEventListener('pointerdown', function (e) {
+            camDrag = true;
+            prevX = e.clientX;
+            prevY = e.clientY;
+          });
+        }
+        window.addEventListener('pointermove', function (e) {
+          if (!camDrag || joyActive) return;
+          camYaw -= (e.clientX - prevX) * 0.006;
+          camPitch = Math.max(0.08, Math.min(1.15, camPitch + (e.clientY - prevY) * 0.005));
+          prevX = e.clientX;
+          prevY = e.clientY;
+        });
+        window.addEventListener('pointerup', function () { camDrag = false; });
+
+        window.addEventListener('resize', function () {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        updateHUD();
+        updatePeerUI();
+
+        // ANA DÖNGÜ
+        function animate(now) {
+          requestAnimationFrame(animate);
+
+          const tSec = (now || performance.now()) * 0.001;
+
+          for (let i = 0; i < fieldHives.length; i++) {
+            const hItem = fieldHives[i];
+            if (!hItem.onGround) continue;
+            const targetPitch = hItem.ventOpen ? -0.42 : 0;
+            hItem.lidPivot.rotation.x += (targetPitch - hItem.lidPivot.rotation.x) * 0.14;
+
+            const calmFactor = smokerActive ? 0.35 : 1.0;
+            const orbRadius = (hItem.ventOpen ? 0.45 : 0.22) * calmFactor + 0.1;
+            hItem.beeOrb.position.set(
+              Math.cos(tSec * 3.2 + hItem.id) * orbRadius,
+              (hItem.ventOpen ? 1.32 : 1.16) + Math.sin(tSec * 4.5 + hItem.id * 1.7) * 0.08 * calmFactor,
+              0.2 + Math.sin(tSec * 2.8 + hItem.id) * orbRadius
+            );
+          }
+
+          if (!inVehicle && smokerActive) {
+            smokeEmitAccum += 0.016;
+            if (smokeEmitAccum >= 0.45) {
+              smokeEmitAccum = 0;
+              spawnSmokeAt(
+                player.position.x + Math.sin(player.rotation.y) * 0.55,
+                player.position.y + 1.48,
+                player.position.z + Math.cos(player.rotation.y) * 0.55,
+                0.85
+              );
+            }
+          }
+
+          for (let i = smokePuffs.length - 1; i >= 0; i--) {
+            const s = smokePuffs[i];
+            s.m.position.y += 0.025;
+            s.m.scale.multiplyScalar(1.02);
+            s.life -= 0.02;
+            s.m.material.opacity = Math.max(0, s.life);
+            if (s.life <= 0) {
+              scene.remove(s.m);
+              smokePuffs.splice(i, 1);
+            }
+          }
+
+          if (rainParticles && rainParticles.visible) {
+            const rp = rainParticles.geometry.attributes.position;
+            for (let i = 0; i < rp.count; i++) {
+              let y = rp.getY(i) - 0.6;
+              if (y < 0) y = 26;
+              rp.setY(i, y);
+            }
+            rp.needsUpdate = true;
+          }
+
+          if (!inVehicle) {
+            const moving = Math.abs(joyVec.x) > 0.06 || Math.abs(joyVec.y) > 0.06;
+            if (moving) {
+              const spd = 0.15;
+              const fx = -Math.sin(camYaw);
+              const fz = -Math.cos(camYaw);
+              const rx = Math.cos(camYaw);
+              const rz = -Math.sin(camYaw);
+              const moveX = -joyVec.y * fx + joyVec.x * rx;
+              const moveZ = -joyVec.y * fz + joyVec.x * rz;
+
+              player.position.x = Math.max(-248, Math.min(248, player.position.x + moveX * spd));
+              player.position.z = Math.max(-248, Math.min(248, player.position.z + moveZ * spd));
+              player.rotation.y = Math.atan2(moveX, moveZ);
+              player.userData.walkPhase += 0.24;
+            } else {
+              player.userData.walkPhase *= 0.78;
+            }
+
+            const wp = player.userData.walkPhase;
+            player.userData.legL.rotation.x = Math.sin(wp) * 0.65;
+            player.userData.legR.rotation.x = -Math.sin(wp) * 0.65;
+            player.userData.armL.rotation.x = -Math.sin(wp) * 0.45;
+            player.position.y = getTerrainH(player.position.x, player.position.z) + Math.abs(Math.sin(wp)) * 0.05;
+            updateHUD();
+          } else {
+            const spec = VEHICLE_SPECS[currentVehicleId] || VEHICLE_SPECS.transit_2012_tek;
+            const targetSteer = (turnLeftHeld ? 1 : 0) - (turnRightHeld ? 1 : 0);
+            steerAngle += (targetSteer - steerAngle) * 0.24;
+
+            if (gear === 'D' && gasPressed) {
+              carSpeed = Math.min(spec.topSpeed, carSpeed + spec.accel);
+            } else if (gear === 'R' && gasPressed) {
+              carSpeed = Math.max(-0.28, carSpeed - spec.accel);
+            } else {
+              carSpeed *= brakePressed ? 0.84 : 0.96;
+            }
+
+            if (Math.abs(carSpeed) > 0.004) {
+              truck.rotation.y += steerAngle * 0.035 * (carSpeed >= 0 ? 1 : -1);
+              const stepDist = Math.abs(carSpeed);
+              truck.position.x = Math.max(-245, Math.min(245, truck.position.x + Math.sin(truck.rotation.y) * carSpeed));
+              truck.position.z = Math.max(-245, Math.min(245, truck.position.z + Math.cos(truck.rotation.y) * carSpeed));
+              advanceQuest('drive_120', stepDist);
+            }
+
+            frontWheels.forEach(function (w) {
+              w.rotation.y = steerAngle * 0.42;
+            });
+            truck.position.y = getTerrainH(truck.position.x, truck.position.z);
+            updateTruckGroundContact();
+            if (speedRead) speedRead.textContent = Math.round(Math.abs(carSpeed) * 165) + ' km/s';
+          }
+
+          // Kamera Modları (Kovan Yakın Bakış / Araç İç Kamera / Dış Takip)
+          const inspectedObj = inspectingHiveId ? fieldHives.find(function (hItem) { return hItem.id === inspectingHiveId && hItem.onGround; }) : null;
+          if (!inVehicle && inspectedObj) {
+            const hx = inspectedObj.group.position.x;
+            const hy = inspectedObj.group.position.y;
+            const hz = inspectedObj.group.position.z;
+            camera.position.lerp(new THREE.Vector3(hx, hy + 1.85, hz + 1.55), 0.16);
+            camera.lookAt(hx, hy + 0.92, hz);
+          } else if (inVehicle && insideCam) {
+            const tx = truck.position.x + Math.sin(truck.rotation.y) * 1.12;
+            const tz = truck.position.z + Math.cos(truck.rotation.y) * 1.12;
+            camera.position.set(tx, truck.position.y + 1.66, tz);
+            camera.lookAt(
+              tx + Math.sin(truck.rotation.y) * 14,
+              truck.position.y + 1.38,
+              tz + Math.cos(truck.rotation.y) * 14
+            );
+          } else {
+            const target = inVehicle ? truck.position : player.position;
+            const cx = target.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+            const cy = target.y + Math.sin(camPitch) * camDist + 1.85;
+            const cz = target.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+            camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
+            camera.lookAt(target.x, target.y + 1.25, target.z);
+          }
+
+          if (mapModal && mapModal.style.display === 'flex') {
+            drawMapCanvas();
+          }
+
+          const tNow = performance.now();
+          let peerChanged = false;
+          Object.keys(remotePlayers).forEach(function (pid) {
+            if (tNow - remotePlayers[pid].lastSeen > 5000) {
+              scene.remove(remotePlayers[pid].mesh);
+              delete remotePlayers[pid];
+              peerChanged = true;
+            }
+          });
+          if (peerChanged) updatePeerUI();
+
+          if (channel && now - lastSyncTime > 120) {
+            lastSyncTime = now;
+            const activeObj = inVehicle ? truck : player;
+            try {
+              channel.postMessage({
+                type: 'pos',
+                id: myId,
+                name: (playerNameInp ? playerNameInp.value : 'Arıcı 1').trim(),
+                x: activeObj.position.x,
+                y: activeObj.position.y,
+                z: activeObj.position.z,
+                ry: activeObj.rotation.y,
+                inVehicle: inVehicle
+              });
+            } catch (e) {}
+          }
+
+          renderer.render(scene, camera);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      if (typeof THREE !== 'undefined') {
+        startSimulator();
+      } else {
+        setStatus('Three.js yedek kaynaktan yükleniyor...', false);
+        const fallbackScript = document.createElement('script');
+        fallbackScript.src = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+        fallbackScript.onload = function () {
+          startSimulator();
+        };
+        fallbackScript.onerror = function () {
+          setStatus('3D motor yüklenemedi (Bağlantı kontrol edin).', true);
+        };
+        document.head.appendChild(fallbackScript);
+      }
+    })();
+  </script>
+</body>
+</html>
